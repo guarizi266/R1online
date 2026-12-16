@@ -1,0 +1,14 @@
+R1 ONLINE — TESTE DE TERRENO 50 x 50 m
+
+Este projeto é uma página web estática (index.html).
+
+Para publicar no GitHub Pages:
+1. Abra o repositório R1-Online no GitHub.
+2. Envie o arquivo index.html para a raiz do repositório (Add file > Upload files).
+3. Abra Settings > Pages.
+4. Em Build and deployment, escolha Deploy from a branch.
+5. Selecione a branch main e a pasta /(root), depois Save.
+6. Aguarde a publicação. O endereço esperado será https://guarizi266.github.io/R1-Online/.
+
+A página carrega Three.js pelo CDN jsDelivr, então o navegador precisa de internet.
+A textura do terreno está incorporada no próprio HTML.
