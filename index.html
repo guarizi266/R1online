@@ -5,13 +5,11 @@
 <meta name="theme-color" content="#87ceeb"><title>R1Online — Terreno 10 × 10 m</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,sans-serif;background:#9bd5f5}
-#sky{position:fixed;inset:0;background:linear-gradient(to bottom,#55b7f2 0%,#a9ddfa 52%,#e8f5ff 100%);z-index:0}
-#sun{position:fixed;z-index:0;top:9%;right:12%;width:76px;height:76px;border-radius:50%;background:#fff7c2;box-shadow:0 0 35px 18px #fff4a866}
-#horizon{position:fixed;z-index:0;left:0;right:0;bottom:0;height:30%;background:linear-gradient(to bottom,#c8e4ae,#e4efcf)}
+#sky{position:fixed;inset:0;background:linear-gradient(to bottom,#bfe7ff 0%,#d9f0ff 58%,#eef8ff 100%);z-index:0}
 #stage{position:fixed;inset:0;z-index:1;perspective:1100px;perspective-origin:50% 53%;overflow:hidden;touch-action:none}
 #ground{position:absolute;left:50%;top:57%;width:min(82vw,66vh);height:min(82vw,66vh);transform-origin:50% 50%;transform:translate(-50%,-50%) rotateX(58deg) rotateZ(-35deg);background:#668a42 url('./assets/grass.webp') center/100% 100% no-repeat;border:2px solid #d8edbd;box-shadow:0 22px 38px #38542d55;z-index:2}
 </style></head><body>
-<div id="sky"></div><div id="sun"></div><div id="horizon"></div>
+<div id="sky"></div>
 <div id="stage"><div id="ground"></div></div>
 <script>
 (()=>{
