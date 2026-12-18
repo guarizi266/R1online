@@ -47,14 +47,41 @@ ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 // Personagem-palito 3D: segmentos articulados e juntas esféricas.
 const actor=new THREE.Group();scene.add(actor);
 const rig=new THREE.Group();actor.add(rig);
-const boneMat=new THREE.MeshStandardMaterial({color:0x263747,roughness:.72});
-const jointMat=new THREE.MeshStandardMaterial({color:0xd6a77c,roughness:.8});
-const torsoMat=new THREE.MeshStandardMaterial({color:0x344b5d,roughness:.8});
-const sphereGeo=new THREE.SphereGeometry(1,12,10);
-function joint(radius,material=jointMat){const m=new THREE.Mesh(sphereGeo,material);m.scale.setScalar(radius);m.castShadow=true;rig.add(m);return m;}
-function segment(radius,material=boneMat){const m=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,1,8),material);m.castShadow=true;rig.add(m);return m;}
+// Visual de referência: hastes marfim com contorno escuro, juntas marcadas e cabeça em losango.
+const boneMat=new THREE.MeshStandardMaterial({color:0x514033,roughness:.78});
+const innerMat=new THREE.MeshStandardMaterial({color:0xe7d4bd,roughness:.86});
+const jointMat=new THREE.MeshStandardMaterial({color:0x594638,roughness:.82});
+const jointInnerMat=new THREE.MeshStandardMaterial({color:0xe3cdb3,roughness:.88});
+const torsoMat=new THREE.MeshStandardMaterial({color:0x574536,roughness:.82});
+const torsoInnerMat=new THREE.MeshStandardMaterial({color:0xe2ceb5,roughness:.88});
+const sphereGeo=new THREE.SphereGeometry(1,10,8);
+function joint(radius,material=jointMat){
+ const g=new THREE.Group();
+ const outer=new THREE.Mesh(sphereGeo,material);outer.scale.setScalar(radius);outer.castShadow=true;g.add(outer);
+ const inner=new THREE.Mesh(sphereGeo,jointInnerMat);inner.scale.setScalar(radius*.70);g.add(inner);
+ rig.add(g);return g;
+}
+function segment(radius,material=boneMat){
+ const g=new THREE.Group();
+ const outer=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,1,6),material);
+ outer.castShadow=true;g.add(outer);
+ const inner=new THREE.Mesh(new THREE.CylinderGeometry(radius*.58,radius*.58,.985,6),innerMat);
+ g.add(inner);rig.add(g);return g;
+}
 function placeSegment(mesh,a,b){const d=new THREE.Vector3().subVectors(b,a);mesh.position.copy(a).add(b).multiplyScalar(.5);mesh.scale.y=d.length();mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());}
-const pelvis=joint(.13,torsoMat),chest=joint(.16,torsoMat),neck=segment(.055,torsoMat),head=joint(.145,jointMat),spine=segment(.075,torsoMat);
+function headRod(parent,a,b,r=.018){
+ const d=new THREE.Vector3().subVectors(b,a),g=new THREE.Group();
+ const outer=new THREE.Mesh(new THREE.CylinderGeometry(r,r,1,6),boneMat);
+ const inner=new THREE.Mesh(new THREE.CylinderGeometry(r*.52,r*.52,.99,6),innerMat);
+ g.add(outer,inner);g.position.copy(a).add(b).multiplyScalar(.5);g.scale.y=d.length();g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());parent.add(g);
+}
+const pelvis=joint(.13,torsoMat),chest=joint(.16,torsoMat),neck=segment(.055,torsoMat),head=new THREE.Group(),spine=segment(.075,torsoMat);
+rig.add(head);
+headRod(head,v(-.13,0,0),v(0,.14,0));
+headRod(head,v(0,.14,0),v(.13,0,0));
+headRod(head,v(.13,0,0),v(0,-.14,0));
+headRod(head,v(0,-.14,0),v(-.13,0,0));
+headRod(head,v(0,-.14,0),v(0,.14,0),.014);
 const shoulderL=joint(.085,torsoMat),shoulderR=joint(.085,torsoMat);
 const hipL=joint(.09,torsoMat),hipR=joint(.09,torsoMat);
 const kneeL=joint(.075),kneeR=joint(.075),elbowL=joint(.065),elbowR=joint(.065);
