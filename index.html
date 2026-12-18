@@ -96,12 +96,21 @@ function headRod(parent,a,b,r=.021){
 const pelvis=joint(.075,torsoMat),chest=joint(.085,torsoMat);
 const neck=segment(.025),head=new THREE.Group(),spine=segment(.032);
 rig.add(head);
-// Diamond-shaped open head with a thin central divider, matching the reference.
-headRod(head,v(-.13,0,0),v(0,.14,0),.019);
-headRod(head,v(0,.14,0),v(.13,0,0),.019);
-headRod(head,v(.13,0,0),v(0,-.14,0),.019);
-headRod(head,v(0,-.14,0),v(-.13,0,0),.019);
-headRod(head,v(0,-.14,0),v(0,.14,0),.014);
+// Cabeça tridimensional vazada: losango frontal e traseiro unidos por travessas,
+ // para manter a silhueta correta tanto de frente quanto de perfil.
+const headFront=[v(-.13,0,.045),v(0,.14,.045),v(.13,0,.045),v(0,-.14,.045)];
+const headBack=[v(-.13,0,-.045),v(0,.14,-.045),v(.13,0,-.045),v(0,-.14,-.045)];
+for(let n=0;n<4;n++){
+ const next=(n+1)%4;
+ headRod(head,headFront[n],headFront[next],.019);
+ headRod(head,headBack[n],headBack[next],.019);
+ headRod(head,headFront[n],headBack[n],.014);
+}
+// Divisor central visível na vista frontal e eixo estrutural da cabeça.
+headRod(head,v(0,-.14,.05),v(0,.14,.05),.014);
+headRod(head,v(0,-.14,-.05),v(0,.14,-.05),.014);
+headRod(head,v(0,.14,.05),v(0,.14,-.05),.012);
+headRod(head,v(0,-.14,.05),v(0,-.14,-.05),.012);
 const shoulderL=joint(.052,torsoMat),shoulderR=joint(.052,torsoMat);
 const hipL=joint(.052,torsoMat),hipR=joint(.052,torsoMat);
 const kneeL=joint(.047),kneeR=joint(.047),elbowL=joint(.045),elbowR=joint(.045);
