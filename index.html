@@ -46,7 +46,7 @@ ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 
 // Personagem-palito 3D: segmentos articulados e juntas esféricas.
 const actor=new THREE.Group();scene.add(actor);
-const rig=new THREE.Group();actor.add(rig);
+const rig=new THREE.Group();actor.add(rig);rig.position.y=-.085;
 // Rig visual redesenhado para corresponder ao desenho de referência:
 // hastes finas marfim com contorno castanho, juntas quadradas discretas e cabeça vazada em losango.
 const boneMat=new THREE.MeshStandardMaterial({color:0x493729,roughness:.9});
