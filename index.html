@@ -10,18 +10,12 @@
 #horizon{position:fixed;z-index:0;left:0;right:0;bottom:0;height:30%;background:linear-gradient(to bottom,#c8e4ae,#e4efcf)}
 #stage{position:fixed;inset:0;z-index:1;perspective:1100px;perspective-origin:50% 53%;overflow:hidden;touch-action:none}
 #ground{position:absolute;left:50%;top:57%;width:min(82vw,66vh);height:min(82vw,66vh);transform-origin:50% 50%;transform:translate(-50%,-50%) rotateX(58deg) rotateZ(-35deg);background:#668a42 url('./assets/grass.webp') center/100% 100% no-repeat;border:2px solid #d8edbd;box-shadow:0 22px 38px #38542d55;z-index:2}
-#hud{position:fixed;z-index:5;left:12px;top:12px;padding:11px 13px;border-radius:12px;background:#183b2be8;color:#fff;font-size:13px;line-height:1.45;box-shadow:0 2px 12px #183b2b33}#hud strong{display:block;font-size:14px}#hud small{color:#e0f0df}
-#reset{position:fixed;z-index:5;right:12px;top:12px;border:0;border-radius:10px;background:#245d37;color:#fff;padding:11px 13px;font-weight:700}
-#status{position:fixed;z-index:5;bottom:15px;left:50%;transform:translateX(-50%);padding:9px 13px;border-radius:10px;background:#183b2be8;color:#fff;font-size:12px;white-space:nowrap;max-width:94vw}
 </style></head><body>
 <div id="sky"></div><div id="sun"></div><div id="horizon"></div>
-<div id="hud"><strong>R1ONLINE · TERRENO DE TESTE</strong>10 × 10 metros · 100 m²<br><small>Arraste para girar · pinça ou roda para zoom</small></div>
-<button id="reset">Redefinir câmera</button>
 <div id="stage"><div id="ground"></div></div>
-<div id="status">Verificando textura original…</div>
 <script>
 (()=>{
-const stage=document.getElementById('stage'),ground=document.getElementById('ground'),status=document.getElementById('status');
+const stage=document.getElementById('stage'),ground=document.getElementById('ground');
 let yaw=-35,pitch=58,zoom=1,drag=false,lastX=0,lastY=0,pts=new Map(),pinchStart=0,zoomStart=1;
 function draw(){ground.style.transform='translate(-50%,-50%) rotateX('+pitch+'deg) rotateZ('+yaw+'deg) scale('+zoom+')';}
 function reset(){yaw=-35;pitch=58;zoom=1;draw();}
@@ -30,9 +24,8 @@ stage.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set
 function end(e){pts.delete(e.pointerId);if(!pts.size)drag=false;else if(pts.size===1){const a=[...pts.values()][0];lastX=a.x;lastY=a.y;drag=true;}}
 stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
 stage.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.55,Math.min(1.8,zoom*Math.exp(-e.deltaY*.001)));draw();},{passive:false});
-document.getElementById('reset').onclick=reset;
 const candidates=['./assets/grass.webp','https://raw.githubusercontent.com/guarizi266/R1online/main/assets/grass.webp'];
-let i=0;function load(){const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{ground.style.backgroundImage='url("'+im.src+'")';ground.style.backgroundColor='#668a42';status.textContent='Grama carregada · '+im.naturalWidth+' × '+im.naturalHeight+' px · luz do dia';};im.onerror=()=>{if(++i<candidates.length)load();else{status.textContent='Não foi possível carregar assets/grass.webp';ground.style.backgroundImage='linear-gradient(135deg,#789d50,#456a35)';}};im.src=candidates[i]+'?v=5';}
+let i=0;function load(){const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{ground.style.backgroundImage='url("'+im.src+'")';ground.style.backgroundColor='#668a42';};im.onerror=()=>{if(++i<candidates.length)load();else{ground.style.backgroundImage='linear-gradient(135deg,#789d50,#456a35)';}};im.src=candidates[i]+'?v=5';}
 load();draw();
 })();
 </script></body></html>
