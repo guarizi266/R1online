@@ -146,7 +146,7 @@ function updateRig(t,runPhase,locomotionBlend){
  placeSegment(shoulderBar,v(-.22,1.34+bob,chestZ),v(.22,1.34+bob,chestZ));
  hipL.position.set(-.105,.88+bob,0);hipR.position.set(.105,.88+bob,0);
 
- const stride=.48,stance=.62,footLift=.19;
+ const stride=1.0,stance=.62,footLift=.19;
  function footPath(phase){
   const p=((phase%(Math.PI*2))+(Math.PI*2))%(Math.PI*2)/(Math.PI*2);
   if(p<stance){const q=p/stance;return {z:-stride*.5+q*stride,y:0};}
@@ -205,7 +205,7 @@ function animate(){
   actor.position.x=nextX;actor.position.z=nextZ;
   if(actualDistance>.00001){
    // O esqueleto considera -Z como frente; o yaw aponta exatamente para o vetor percorrido.
-   actor.rotation.y=Math.atan2(dirX,-dirZ);
+   actor.rotation.y=Math.atan2(-dirX,-dirZ);
    // Um ciclo de passada acompanha a distância realmente percorrida, não o relógio global.
    runPhase+=actualDistance*(Math.PI*2/(maxSpeed*.62));
   }
