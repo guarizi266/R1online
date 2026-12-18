@@ -1,29 +1,153 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#87ceeb"><title>R1Online — Terreno 10 × 10 m</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#c9ebff">
+<title>R1Online</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,sans-serif;background:#9bd5f5}
-#sky{position:fixed;inset:0;background:linear-gradient(to bottom,#bfe7ff 0%,#d9f0ff 58%,#eef8ff 100%);z-index:0}
-#stage{position:fixed;inset:0;z-index:1;perspective:1100px;perspective-origin:50% 53%;overflow:hidden;touch-action:none}
-#ground{position:absolute;left:50%;top:57%;width:min(82vw,66vh);height:min(82vw,66vh);transform-origin:50% 50%;transform:translate(-50%,-50%) rotateX(58deg) rotateZ(-35deg);background:#668a42 url('./assets/grass.webp') center/100% 100% no-repeat;border:2px solid #d8edbd;box-shadow:0 22px 38px #38542d55;z-index:2}
-</style></head><body>
-<div id="sky"></div>
-<div id="stage"><div id="ground"></div></div>
-<script>
-(()=>{
-const stage=document.getElementById('stage'),ground=document.getElementById('ground');
-let yaw=-35,pitch=58,zoom=1,drag=false,lastX=0,lastY=0,pts=new Map(),pinchStart=0,zoomStart=1;
-function draw(){ground.style.transform='translate(-50%,-50%) rotateX('+pitch+'deg) rotateZ('+yaw+'deg) scale('+zoom+')';}
-function reset(){yaw=-35;pitch=58;zoom=1;draw();}
-stage.addEventListener('pointerdown',e=>{stage.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===1){drag=true;lastX=e.clientX;lastY=e.clientY;}else if(pts.size===2){const a=[...pts.values()];pinchStart=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);zoomStart=zoom;}});
-stage.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===1&&drag){yaw+=(e.clientX-lastX)*.45;pitch=Math.max(18,Math.min(82,pitch-(e.clientY-lastY)*.28));lastX=e.clientX;lastY=e.clientY;draw();}else if(pts.size===2){const a=[...pts.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);zoom=Math.max(.55,Math.min(1.8,zoomStart*d/Math.max(1,pinchStart)));draw();}});
-function end(e){pts.delete(e.pointerId);if(!pts.size)drag=false;else if(pts.size===1){const a=[...pts.values()][0];lastX=a.x;lastY=a.y;drag=true;}}
-stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
-stage.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.55,Math.min(1.8,zoom*Math.exp(-e.deltaY*.001)));draw();},{passive:false});
-const candidates=['./assets/grass.webp','https://raw.githubusercontent.com/guarizi266/R1online/main/assets/grass.webp'];
-let i=0;function load(){const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{ground.style.backgroundImage='url("'+im.src+'")';ground.style.backgroundColor='#668a42';};im.onerror=()=>{if(++i<candidates.length)load();else{ground.style.backgroundImage='linear-gradient(135deg,#789d50,#456a35)';}};im.src=candidates[i]+'?v=5';}
-load();draw();
-})();
-</script></body></html>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#c9ebff;touch-action:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+#joystick{position:fixed;left:24px;bottom:28px;width:124px;height:124px;border:2px solid #ffffff88;border-radius:50%;background:#ffffff30;z-index:5;touch-action:none;display:grid;place-items:center}
+#knob{width:54px;height:54px;border-radius:50%;background:#ffffffb8;border:2px solid #ffffffdd;box-shadow:0 3px 12px #35566a33;transform:translate(0,0)}
+@media(min-width:800px){#joystick{width:138px;height:138px;left:34px;bottom:34px}#knob{width:60px;height:60px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="joystick"><div id="knob"></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const canvas=document.querySelector('#game');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xc9ebff);
+scene.fog=new THREE.Fog(0xc9ebff,22,48);
+
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,100);
+const hemi=new THREE.HemisphereLight(0xffffff,0x91a878,2.0);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-5,10,6);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-8;sun.shadow.camera.right=8;sun.shadow.camera.top=8;sun.shadow.camera.bottom=-8;scene.add(sun);
+
+const loader=new THREE.TextureLoader();
+const grass=loader.load('./assets/grass.webp');
+grass.colorSpace=THREE.SRGBColorSpace;
+grass.wrapS=THREE.ClampToEdgeWrapping;grass.wrapT=THREE.ClampToEdgeWrapping;
+grass.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(10,10),new THREE.MeshStandardMaterial({map:grass,roughness:1,metalness:0}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+
+// Personagem-palito 3D: segmentos articulados e juntas esféricas.
+const actor=new THREE.Group();scene.add(actor);
+const rig=new THREE.Group();actor.add(rig);
+const boneMat=new THREE.MeshStandardMaterial({color:0x263747,roughness:.72});
+const jointMat=new THREE.MeshStandardMaterial({color:0xd6a77c,roughness:.8});
+const torsoMat=new THREE.MeshStandardMaterial({color:0x344b5d,roughness:.8});
+const sphereGeo=new THREE.SphereGeometry(1,12,10);
+function joint(radius,material=jointMat){const m=new THREE.Mesh(sphereGeo,material);m.scale.setScalar(radius);m.castShadow=true;rig.add(m);return m;}
+function segment(radius,material=boneMat){const m=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,1,8),material);m.castShadow=true;rig.add(m);return m;}
+function placeSegment(mesh,a,b){const d=new THREE.Vector3().subVectors(b,a);mesh.position.copy(a).add(b).multiplyScalar(.5);mesh.scale.y=d.length();mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());}
+const pelvis=joint(.13,torsoMat),chest=joint(.16,torsoMat),neck=segment(.055,torsoMat),head=joint(.145,jointMat),spine=segment(.075,torsoMat);
+const shoulderL=joint(.085,torsoMat),shoulderR=joint(.085,torsoMat);
+const hipL=joint(.09,torsoMat),hipR=joint(.09,torsoMat);
+const kneeL=joint(.075),kneeR=joint(.075),elbowL=joint(.065),elbowR=joint(.065);
+const handL=joint(.07),handR=joint(.07),footL=joint(.075,boneMat),footR=joint(.075,boneMat);
+const upperArmL=segment(.047),lowerArmL=segment(.04),upperArmR=segment(.047),lowerArmR=segment(.04);
+const upperLegL=segment(.06),lowerLegL=segment(.052),upperLegR=segment(.06),lowerLegR=segment(.052);
+const shoulderBar=segment(.055,torsoMat);
+
+function v(x,y,z){return new THREE.Vector3(x,y,z)}
+// Solução geométrica de IK de dois ossos (lei dos cossenos).
+function solveTwoBone(start,end,lenA,lenB,pole){
+ const delta=new THREE.Vector3().subVectors(end,start);let dist=delta.length();
+ dist=Math.max(.001,Math.min(dist,lenA+lenB-.001));
+ const dir=delta.normalize();
+ const along=(lenA*lenA-lenB*lenB+dist*dist)/(2*dist);
+ const height=Math.sqrt(Math.max(0,lenA*lenA-along*along));
+ const side=new THREE.Vector3().subVectors(pole,start);
+ side.addScaledVector(dir,-side.dot(dir));
+ if(side.lengthSq()<1e-6)side.set(1,0,0);
+ side.normalize();
+ return start.clone().addScaledVector(dir,along).addScaledVector(side,height);
+}
+
+const clock=new THREE.Clock();
+const move={x:0,y:0};
+let cameraYaw=0,cameraPitch=.28,cameraDistance=5.4;
+let running=false,walkTime=0;
+function updateRig(t,isMoving){
+ const cycle=t*10.5,amp=isMoving?1:0;
+ const bob=isMoving?Math.abs(Math.sin(cycle))*.045:Math.sin(t*2)*.008;
+ const pelvisP=v(0,.91+bob,0),chestP=v(0,1.38+bob,0),headP=v(0,1.68+bob,0);
+ pelvis.position.copy(pelvisP);chest.position.copy(chestP);head.position.copy(headP);
+ placeSegment(spine,v(0,.98+bob,0),v(0,1.32+bob,0));
+ placeSegment(neck,v(0,1.39+bob,0),v(0,1.53+bob,0));
+ shoulderL.position.set(-.22,1.34+bob,0);shoulderR.position.set(.22,1.34+bob,0);
+ placeSegment(shoulderBar,v(-.22,1.34+bob,0),v(.22,1.34+bob,0));
+ hipL.position.set(-.105,.88+bob,0);hipR.position.set(.105,.88+bob,0);
+ const swingL=Math.sin(cycle)*.34*amp,swingR=-swingL;
+ const liftL=Math.max(0,Math.cos(cycle))*.16*amp,liftR=Math.max(0,-Math.cos(cycle))*.16*amp;
+ const footTargetL=v(-.12,.11+liftL+bob,swingL),footTargetR=v(.12,.11+liftR,swingR);
+ const kneeTargetL=solveTwoBone(v(-.12,.88+bob,0),footTargetL,.47,.47,v(-.42,.48,.18));
+ const kneeTargetR=solveTwoBone(v(.12,.88+bob,0),footTargetR,.47,.47,v(.42,.48,.18));
+ kneeL.position.copy(kneeTargetL);kneeR.position.copy(kneeTargetR);footL.position.copy(footTargetL);footR.position.copy(footTargetR);
+ placeSegment(upperLegL,v(-.12,.88+bob,0),kneeTargetL);placeSegment(lowerLegL,kneeTargetL,footTargetL);
+ placeSegment(upperLegR,v(.12,.88+bob,0),kneeTargetR);placeSegment(lowerLegR,kneeTargetR,footTargetR);
+ const armSwing=Math.sin(cycle+Math.PI)*.28*amp;
+ const handTargetL=v(-.32+armSwing,1.03+bob+Math.max(0,Math.sin(cycle))*.04*amp,.03);
+ const handTargetR=v(.32-armSwing,1.03+bob+Math.max(0,-Math.sin(cycle))*.04*amp,.03);
+ const elbowTargetL=solveTwoBone(v(-.22,1.34+bob,0),handTargetL,.36,.36,v(-.5,1.15,.2));
+ const elbowTargetR=solveTwoBone(v(.22,1.34+bob,0),handTargetR,.36,.36,v(.5,1.15,.2));
+ elbowL.position.copy(elbowTargetL);elbowR.position.copy(elbowTargetR);handL.position.copy(handTargetL);handR.position.copy(handTargetR);
+ placeSegment(upperArmL,v(-.22,1.34+bob,0),elbowTargetL);placeSegment(lowerArmL,elbowTargetL,handTargetL);
+ placeSegment(upperArmR,v(.22,1.34+bob,0),elbowTargetR);placeSegment(lowerArmR,elbowTargetR,handTargetR);
+}
+updateRig(0,false);
+
+const joystick=document.querySelector('#joystick'),knob=document.querySelector('#knob');
+let joyPointer=null;
+function setJoy(e){const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=r.width*.34,len=Math.hypot(dx,dy),k=Math.min(1,max/Math.max(1,len));move.x=dx/Math.max(1,len)*k;move.y=dy/Math.max(1,len)*k;knob.style.transform='translate('+move.x*max+'px,'+move.y*max+'px)';}
+joystick.addEventListener('pointerdown',e=>{e.preventDefault();joyPointer=e.pointerId;joystick.setPointerCapture(e.pointerId);setJoy(e);});
+joystick.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer)setJoy(e);});
+function releaseJoy(e){if(e.pointerId!==joyPointer)return;joyPointer=null;move.x=0;move.y=0;knob.style.transform='translate(0,0)';}
+joystick.addEventListener('pointerup',releaseJoy);joystick.addEventListener('pointercancel',releaseJoy);
+
+const cameraPointers=new Map();let lastCamX=0,lastCamY=0,pinchDist=0,pinchCamera=0;
+addEventListener('pointerdown',e=>{if(joystick.contains(e.target))return;cameraPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(cameraPointers.size===1){lastCamX=e.clientX;lastCamY=e.clientY;}else if(cameraPointers.size===2){const a=[...cameraPointers.values()];pinchDist=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);pinchCamera=cameraDistance;}});
+addEventListener('pointermove',e=>{if(!cameraPointers.has(e.pointerId))return;cameraPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(cameraPointers.size===1){cameraYaw-=(e.clientX-lastCamX)*.006;cameraPitch=Math.max(.08,Math.min(1.05,cameraPitch+(e.clientY-lastCamY)*.004));lastCamX=e.clientX;lastCamY=e.clientY;}else if(cameraPointers.size===2){const a=[...cameraPointers.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);cameraDistance=THREE.MathUtils.clamp(pinchCamera*pinchDist/Math.max(1,d),3,9);}});
+function endCamera(e){cameraPointers.delete(e.pointerId);if(cameraPointers.size===1){const p=[...cameraPointers.values()][0];lastCamX=p.x;lastCamY=p.y;}}
+addEventListener('pointerup',endCamera);addEventListener('pointercancel',endCamera);
+addEventListener('wheel',e=>{cameraDistance=THREE.MathUtils.clamp(cameraDistance+e.deltaY*.006,3,9);},{passive:true});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));});
+
+function animate(){
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
+ const mag=Math.hypot(move.x,move.y),isMoving=mag>.12;
+ if(isMoving){
+  const speed=2.15;
+  const localX=move.x,localZ=move.y;
+  const sin=Math.sin(cameraYaw),cos=Math.cos(cameraYaw);
+  const dx=(localX*cos+localZ*sin)*speed*dt;
+  const dz=(-localX*sin+localZ*cos)*speed*dt;
+  actor.position.x=THREE.MathUtils.clamp(actor.position.x+dx,-4.65,4.65);
+  actor.position.z=THREE.MathUtils.clamp(actor.position.z+dz,-4.65,4.65);
+  actor.rotation.y=Math.atan2(dx,-dz);
+ }
+ updateRig(t,isMoving);
+ const target=v(actor.position.x,actor.position.y+1.0,actor.position.z);
+ const horizontal=Math.cos(cameraPitch)*cameraDistance;
+ camera.position.set(target.x+Math.sin(cameraYaw)*horizontal,target.y+Math.sin(cameraPitch)*cameraDistance,target.z+Math.cos(cameraYaw)*horizontal);
+ camera.lookAt(target);
+ renderer.render(scene,camera);
+}
+animate();
+</script>
+</body>
+</html>
