@@ -135,45 +135,49 @@ const move={x:0,y:0};
 let cameraYaw=0,cameraPitch=.28,cameraDistance=5.4;
 let running=false,walkTime=0;
 function updateRig(t,isMoving){
- // Ciclo extraído da referência: 16 quadros a 30 FPS (aprox. 0,533 s).
- // A passada alterna apoio, extensão para trás e recuperação com joelho flexionado.
- const cycle=t*(Math.PI*2/.533),amp=isMoving?1:0;
- const phaseL=cycle,phaseR=cycle+Math.PI;
- const bob=isMoving?(0.018+Math.abs(Math.sin(cycle*2))*.025):Math.sin(t*2)*.008;
- // Inclinação progressiva do tronco para a frente durante a corrida (eixo -Z).
- const lean=isMoving?-.105:0;
- const pelvisP=v(0,.91+bob,0),chestP=v(0,1.38+bob,lean*.58),headP=v(0,1.68+bob,lean);
- pelvis.position.copy(pelvisP);chest.position.copy(chestP);head.position.copy(headP);
- placeSegment(spine,v(0,.98+bob,0),v(0,1.32+bob,lean*.55));
- placeSegment(neck,v(0,1.39+bob,lean*.58),v(0,1.53+bob,lean*.88));
- shoulderL.position.set(-.22,1.34+bob,lean*.58);shoulderR.position.set(.22,1.34+bob,lean*.58);
- placeSegment(shoulderBar,v(-.22,1.34+bob,lean*.58),v(.22,1.34+bob,lean*.58));
+ // Ciclo contínuo com apoio e recuperação explícitos; frequência moderada.
+ const cycle=t*(Math.PI*2/.62),amp=isMoving?1:0;
+ const bob=isMoving?(0.012+Math.abs(Math.sin(cycle*2))*.018):Math.sin(t*2)*.006;
+ const lean=isMoving?-.075:0;
+ const pelvisP=v(0,.91+bob,0),chestZ=lean*.58,headZ=lean;
+ pelvis.position.copy(pelvisP);chest.position.set(0,1.38+bob,chestZ);head.position.set(0,1.68+bob,headZ);
+ placeSegment(spine,v(0,.98+bob,0),v(0,1.32+bob,chestZ));
+ placeSegment(neck,v(0,1.39+bob,chestZ),v(0,1.53+bob,headZ*.88));
+ shoulderL.position.set(-.22,1.34+bob,chestZ);shoulderR.position.set(.22,1.34+bob,chestZ);
+ placeSegment(shoulderBar,v(-.22,1.34+bob,chestZ),v(.22,1.34+bob,chestZ));
  hipL.position.set(-.105,.88+bob,0);hipR.position.set(.105,.88+bob,0);
- // Passada ampla: cada perna percorre a fase oposta da outra.
- const stride=.43;
- const footZL=Math.sin(phaseL)*stride*amp;
- const footZR=Math.sin(phaseR)*stride*amp;
- // Elevação concentrada na recuperação, com joelho dobrado.
- const liftL=Math.pow(Math.max(0,Math.cos(phaseL)),1.35)*.205*amp;
- const liftR=Math.pow(Math.max(0,Math.cos(phaseR)),1.35)*.205*amp;
- const footTargetL=v(-.12,.105+liftL+bob,footZL);
- const footTargetR=v(.12,.105+liftR+bob,footZR);
- const kneeTargetL=solveTwoBone(v(-.12,.88+bob,0),footTargetL,.47,.47,v(-.42,.48,.18));
- const kneeTargetR=solveTwoBone(v(.12,.88+bob,0),footTargetR,.47,.47,v(.42,.48,.18));
+
+ // Cada pé permanece no chão durante 62% do ciclo e retorna em arco nos 38% restantes.
+ const stride=.48,stance=.62,footLift=.19;
+ function footPath(phase){
+  const p=((phase%(Math.PI*2))+(Math.PI*2))%(Math.PI*2)/(Math.PI*2);
+  if(p<stance){
+   const q=p/stance;
+   return {z:-stride*.5+q*stride,y:0};
+  }
+  const q=(p-stance)/(1-stance);
+  return {z:stride*.5-q*stride,y:Math.sin(Math.PI*q)*footLift};
+ }
+ const phaseL=cycle,phaseR=cycle+Math.PI;
+ const fL=footPath(phaseL),fR=footPath(phaseR);
+ const footTargetL=v(-.12,.105+bob+fL.y*amp,fL.z*amp);
+ const footTargetR=v(.12,.105+bob+fR.y*amp,fR.z*amp);
+ // Joelhos dobram no plano sagital, sem abrir para os lados.
+ const kneeTargetL=solveTwoBone(v(-.12,.88+bob,0),footTargetL,.49,.49,v(-.12,.48,-.8));
+ const kneeTargetR=solveTwoBone(v(.12,.88+bob,0),footTargetR,.49,.49,v(.12,.48,-.8));
  kneeL.position.copy(kneeTargetL);kneeR.position.copy(kneeTargetR);footL.position.copy(footTargetL);footR.position.copy(footTargetR);
  placeSegment(upperLegL,v(-.12,.88+bob,0),kneeTargetL);placeSegment(lowerLegL,kneeTargetL,footTargetL);
  placeSegment(upperLegR,v(.12,.88+bob,0),kneeTargetR);placeSegment(lowerLegR,kneeTargetR,footTargetR);
- // Braços em oposição às pernas, cotovelos flexionados e mãos oscilando junto ao tronco.
- const armSwing=Math.sin(cycle+Math.PI)*.34*amp;
- const armLiftL=Math.max(0,Math.sin(cycle+Math.PI))*.045*amp;
- const armLiftR=Math.max(0,Math.sin(cycle))*.045*amp;
- const handTargetL=v(-.32+armSwing,1.045+bob+armLiftL,lean*.58-.015);
- const handTargetR=v(.32-armSwing,1.045+bob+armLiftR,lean*.58-.015);
- const elbowTargetL=solveTwoBone(v(-.22,1.34+bob,lean*.58),handTargetL,.36,.36,v(-.5,1.15,.2));
- const elbowTargetR=solveTwoBone(v(.22,1.34+bob,lean*.58),handTargetR,.36,.36,v(.5,1.15,.2));
+
+ // Braços alternam com as pernas; cotovelos dobram para trás sem cruzar a linha central.
+ const armPhaseL=phaseL+Math.PI,armPhaseR=phaseR+Math.PI;
+ const handTargetL=v(-.32,1.045+bob, chestZ+Math.sin(armPhaseL)*.17);
+ const handTargetR=v(.32,1.045+bob, chestZ+Math.sin(armPhaseR)*.17);
+ const elbowTargetL=solveTwoBone(v(-.22,1.34+bob,chestZ),handTargetL,.37,.37,v(-.32,1.16,.8));
+ const elbowTargetR=solveTwoBone(v(.22,1.34+bob,chestZ),handTargetR,.37,.37,v(.32,1.16,.8));
  elbowL.position.copy(elbowTargetL);elbowR.position.copy(elbowTargetR);handL.position.copy(handTargetL);handR.position.copy(handTargetR);
- placeSegment(upperArmL,v(-.22,1.34+bob,lean*.58),elbowTargetL);placeSegment(lowerArmL,elbowTargetL,handTargetL);
- placeSegment(upperArmR,v(.22,1.34+bob,lean*.58),elbowTargetR);placeSegment(lowerArmR,elbowTargetR,handTargetR);
+ placeSegment(upperArmL,v(-.22,1.34+bob,chestZ),elbowTargetL);placeSegment(lowerArmL,elbowTargetL,handTargetL);
+ placeSegment(upperArmR,v(.22,1.34+bob,chestZ),elbowTargetR);placeSegment(lowerArmR,elbowTargetR,handTargetR);
 }
 updateRig(0,false);
 
