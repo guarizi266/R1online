@@ -96,13 +96,18 @@ function headRod(parent,a,b,r=.021){
 const pelvis=joint(.075,torsoMat),chest=joint(.085,torsoMat);
 const neck=segment(.025),head=new THREE.Group(),spine=segment(.032);
 rig.add(head);
-// Cabeça igual ao desenho: uma armação plana e fina em losango,
- // com divisória central. A vista lateral deve mostrar apenas a espessura das hastes.
-headRod(head,v(-.105,0,0),v(0,.125,0),.010);
-headRod(head,v(0,.125,0),v(.105,0,0),.010);
-headRod(head,v(.105,0,0),v(0,-.125,0),.010);
-headRod(head,v(0,-.125,0),v(-.105,0,0),.010);
-headRod(head,v(0,-.125,0),v(0,.125,0),.009);
+// Cabeça 3D em forma de losango espacial (octaedro vazado).
+// Assim a silhueta continua losangular tanto de frente quanto de perfil.
+const headTop=v(0,.125,0),headBottom=v(0,-.125,0);
+const headEquator=[
+ v(.105,0,0),v(0,0,.105),v(-.105,0,0),v(0,0,-.105)
+];
+for(const p of headEquator){
+ headRod(head,headTop,p,.010);
+ headRod(head,p,headBottom,.010);
+}
+// Haste central vertical, visível nas vistas frontal e lateral.
+headRod(head,headBottom,headTop,.009);
 const shoulderL=joint(.052,torsoMat),shoulderR=joint(.052,torsoMat);
 const hipL=joint(.052,torsoMat),hipR=joint(.052,torsoMat);
 const kneeL=joint(.047),kneeR=joint(.047),elbowL=joint(.045),elbowR=joint(.045);
