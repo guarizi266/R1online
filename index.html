@@ -133,46 +133,37 @@ function solveTwoBone(start,end,lenA,lenB,pole){
 const clock=new THREE.Clock();
 const move={x:0,y:0};
 let cameraYaw=0,cameraPitch=.28,cameraDistance=5.4;
-let running=false,walkTime=0;
-function updateRig(t,isMoving){
- // Ciclo contínuo com apoio e recuperação explícitos; frequência moderada.
- const cycle=t*(Math.PI*2/.62),amp=isMoving?1:0;
- const bob=isMoving?(0.012+Math.abs(Math.sin(cycle*2))*.018):Math.sin(t*2)*.006;
- const lean=isMoving?-.075:0;
- const pelvisP=v(0,.91+bob,0),chestZ=lean*.58,headZ=lean;
- pelvis.position.copy(pelvisP);chest.position.set(0,1.38+bob,chestZ);head.position.set(0,1.68+bob,headZ);
+let runPhase=0,locomotionBlend=0;
+function updateRig(t,runPhase,locomotionBlend){
+ // A fase só avança conforme a distância percorrida; parado, o rig fica imóvel.
+ const cycle=runPhase,amp=THREE.MathUtils.clamp(locomotionBlend,0,1);
+ const bob=amp*(.012+Math.abs(Math.sin(cycle*2))*.018);
+ const lean=-.075*amp,chestZ=lean*.58,headZ=lean;
+ pelvis.position.set(0,.91+bob,0);chest.position.set(0,1.38+bob,chestZ);head.position.set(0,1.68+bob,headZ);
  placeSegment(spine,v(0,.98+bob,0),v(0,1.32+bob,chestZ));
  placeSegment(neck,v(0,1.39+bob,chestZ),v(0,1.53+bob,headZ*.88));
  shoulderL.position.set(-.22,1.34+bob,chestZ);shoulderR.position.set(.22,1.34+bob,chestZ);
  placeSegment(shoulderBar,v(-.22,1.34+bob,chestZ),v(.22,1.34+bob,chestZ));
  hipL.position.set(-.105,.88+bob,0);hipR.position.set(.105,.88+bob,0);
 
- // Cada pé permanece no chão durante 62% do ciclo e retorna em arco nos 38% restantes.
  const stride=.48,stance=.62,footLift=.19;
  function footPath(phase){
   const p=((phase%(Math.PI*2))+(Math.PI*2))%(Math.PI*2)/(Math.PI*2);
-  if(p<stance){
-   const q=p/stance;
-   return {z:-stride*.5+q*stride,y:0};
-  }
-  const q=(p-stance)/(1-stance);
-  return {z:stride*.5-q*stride,y:Math.sin(Math.PI*q)*footLift};
+  if(p<stance){const q=p/stance;return {z:-stride*.5+q*stride,y:0};}
+  const q=(p-stance)/(1-stance);return {z:stride*.5-q*stride,y:Math.sin(Math.PI*q)*footLift};
  }
  const phaseL=cycle,phaseR=cycle+Math.PI;
  const fL=footPath(phaseL),fR=footPath(phaseR);
  const footTargetL=v(-.12,.105+bob+fL.y*amp,fL.z*amp);
  const footTargetR=v(.12,.105+bob+fR.y*amp,fR.z*amp);
- // Joelhos dobram no plano sagital, sem abrir para os lados.
  const kneeTargetL=solveTwoBone(v(-.12,.88+bob,0),footTargetL,.49,.49,v(-.12,.48,-.8));
  const kneeTargetR=solveTwoBone(v(.12,.88+bob,0),footTargetR,.49,.49,v(.12,.48,-.8));
  kneeL.position.copy(kneeTargetL);kneeR.position.copy(kneeTargetR);footL.position.copy(footTargetL);footR.position.copy(footTargetR);
  placeSegment(upperLegL,v(-.12,.88+bob,0),kneeTargetL);placeSegment(lowerLegL,kneeTargetL,footTargetL);
  placeSegment(upperLegR,v(.12,.88+bob,0),kneeTargetR);placeSegment(lowerLegR,kneeTargetR,footTargetR);
 
- // Braços alternam com as pernas; cotovelos dobram para trás sem cruzar a linha central.
- const armPhaseL=phaseL+Math.PI,armPhaseR=phaseR+Math.PI;
- const handTargetL=v(-.32,1.045+bob, chestZ+Math.sin(armPhaseL)*.17);
- const handTargetR=v(.32,1.045+bob, chestZ+Math.sin(armPhaseR)*.17);
+ const handTargetL=v(-.32,1.045+bob*amp,chestZ+Math.sin(phaseL+Math.PI)*.17*amp);
+ const handTargetR=v(.32,1.045+bob*amp,chestZ+Math.sin(phaseR+Math.PI)*.17*amp);
  const elbowTargetL=solveTwoBone(v(-.22,1.34+bob,chestZ),handTargetL,.37,.37,v(-.32,1.16,.8));
  const elbowTargetR=solveTwoBone(v(.22,1.34+bob,chestZ),handTargetR,.37,.37,v(.32,1.16,.8));
  elbowL.position.copy(elbowTargetL);elbowR.position.copy(elbowTargetR);handL.position.copy(handTargetL);handR.position.copy(handTargetR);
@@ -198,19 +189,29 @@ addEventListener('wheel',e=>{cameraDistance=THREE.MathUtils.clamp(cameraDistance
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));});
 
 function animate(){
- requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
- const mag=Math.hypot(move.x,move.y),isMoving=mag>.12;
- if(isMoving){
-  const speed=2.15;
-  const localX=move.x,localZ=move.y;
-  const sin=Math.sin(cameraYaw),cos=Math.cos(cameraYaw);
-  const dx=(localX*cos+localZ*sin)*speed*dt;
-  const dz=(-localX*sin+localZ*cos)*speed*dt;
-  actor.position.x=THREE.MathUtils.clamp(actor.position.x+dx,-4.65,4.65);
-  actor.position.z=THREE.MathUtils.clamp(actor.position.z+dz,-4.65,4.65);
-  actor.rotation.y=Math.atan2(dx,-dz);
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04);
+ const mag=Math.min(1,Math.hypot(move.x,move.y));
+ const moving=mag>.035;
+ const maxSpeed=2.65;
+ const speed=moving?maxSpeed*mag:0;
+ if(moving){
+  // Direção do joystick em coordenadas fixas do mundo: girar a câmera não muda o rumo.
+  const dirX=move.x/mag,dirZ=move.y/mag;
+  const dx=dirX*speed*dt,dz=dirZ*speed*dt;
+  const nextX=THREE.MathUtils.clamp(actor.position.x+dx,-4.65,4.65);
+  const nextZ=THREE.MathUtils.clamp(actor.position.z+dz,-4.65,4.65);
+  const actualDistance=Math.hypot(nextX-actor.position.x,nextZ-actor.position.z);
+  actor.position.x=nextX;actor.position.z=nextZ;
+  if(actualDistance>.00001){
+   // O esqueleto considera -Z como frente; o yaw aponta exatamente para o vetor percorrido.
+   actor.rotation.y=Math.atan2(dirX,-dirZ);
+   // Um ciclo de passada acompanha a distância realmente percorrida, não o relógio global.
+   runPhase+=actualDistance*(Math.PI*2/(maxSpeed*.62));
+  }
  }
- updateRig(t,isMoving);
+ locomotionBlend=THREE.MathUtils.damp(locomotionBlend,moving?1:0,12,dt);
+ updateRig(0,runPhase,locomotionBlend);
  const target=v(actor.position.x,actor.position.y+1.0,actor.position.z);
  const horizontal=Math.cos(cameraPitch)*cameraDistance;
  camera.position.set(target.x+Math.sin(cameraYaw)*horizontal,target.y+Math.sin(cameraPitch)*cameraDistance,target.z+Math.cos(cameraYaw)*horizontal);
