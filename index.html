@@ -191,22 +191,21 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 function animate(){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
- const mag=Math.min(1,Math.hypot(move.x,move.y));
- const moving=mag>.035;
+ const rawMag=Math.hypot(move.x,move.y);
+ const moving=rawMag>.12;
  const maxSpeed=4.2;
- const speed=moving?maxSpeed*mag:0;
  if(moving){
-  // Direção do joystick em coordenadas fixas do mundo: girar a câmera não muda o rumo.
-  const dirX=move.x/mag,dirZ=move.y/mag;
-  const dx=dirX*speed*dt,dz=dirZ*speed*dt;
+  // Movimento digitalizado por direção: qualquer eixo recebe a mesma velocidade máxima.
+  // Normalizar o vetor evita diagonais lentas/rápidas e elimina dependência da inclinação do joystick.
+  const dirX=move.x/rawMag,dirZ=move.y/rawMag;
+  const dx=dirX*maxSpeed*dt,dz=dirZ*maxSpeed*dt;
   const nextX=THREE.MathUtils.clamp(actor.position.x+dx,-4.65,4.65);
   const nextZ=THREE.MathUtils.clamp(actor.position.z+dz,-4.65,4.65);
   const actualDistance=Math.hypot(nextX-actor.position.x,nextZ-actor.position.z);
   actor.position.x=nextX;actor.position.z=nextZ;
   if(actualDistance>.00001){
-   // O esqueleto considera -Z como frente; o yaw aponta exatamente para o vetor percorrido.
    actor.rotation.y=Math.atan2(-dirX,-dirZ);
-   // Um ciclo de passada acompanha a distância realmente percorrida, não o relógio global.
+   // A animação avança pela distância real: mesma cadência em todos os sentidos.
    runPhase+=actualDistance*(Math.PI*2/(maxSpeed*.62));
   }
  }
