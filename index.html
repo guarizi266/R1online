@@ -143,7 +143,7 @@ function updateRig(t,runPhase,locomotionBlend){
  const bob=amp*(.012+Math.abs(Math.sin(cycle*2))*.018);
  // Inclinação do tronco de 10 graus durante a corrida; locomotionBlend
  // faz a transição suave de volta à postura idle quando o personagem para.
- const RUN_FORWARD_LEAN_DEG=10;
+ const RUN_FORWARD_LEAN_DEG=20;
  const lean=-Math.tan(THREE.MathUtils.degToRad(RUN_FORWARD_LEAN_DEG))*.70*amp;
  const chestZ=lean*.58,headZ=lean;
  pelvis.position.set(0,.91+bob,0);chest.position.set(0,1.38+bob,chestZ);head.position.set(0,1.68+bob,headZ);
