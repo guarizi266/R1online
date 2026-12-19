@@ -199,7 +199,7 @@ function animate(){
   // Normalizar o vetor evita diagonais lentas/rápidas e elimina dependência da inclinação do joystick.
   const inputX=move.x/rawMag,inputY=move.y/rawMag;
   // Direção do joystick relativa à orientação horizontal atual da câmera.
-  const dirX=inputX*Math.cos(cameraYaw)-inputY*Math.sin(cameraYaw);
+  const dirX=inputX*Math.cos(cameraYaw)+inputY*Math.sin(cameraYaw);
   const dirZ=-inputX*Math.sin(cameraYaw)+inputY*Math.cos(cameraYaw);
   const dx=dirX*maxSpeed*dt,dz=dirZ*maxSpeed*dt;
   const nextX=THREE.MathUtils.clamp(actor.position.x+dx,-4.65,4.65);
