@@ -133,6 +133,9 @@ function solveTwoBone(start,end,lenA,lenB,pole){
 const clock=new THREE.Clock();
 const move={x:0,y:0};
 let cameraYaw=0,cameraPitch=.28,cameraDistance=5.4;
+// A orientação da câmera é capturada ao iniciar cada deslocamento.
+// Durante o movimento, girar a câmera não muda a direção de locomoção.
+let movementCameraYaw=0,wasMoving=false;
 let runPhase=0,locomotionBlend=0;
 function updateRig(t,runPhase,locomotionBlend){
  // A fase só avança conforme a distância percorrida; parado, o rig fica imóvel.
@@ -197,12 +200,13 @@ function animate(){
  const moving=rawMag>.12;
  const maxSpeed=4.2;
  if(moving){
-  // Movimento digitalizado por direção: qualquer eixo recebe a mesma velocidade máxima.
-  // Normalizar o vetor evita diagonais lentas/rápidas e elimina dependência da inclinação do joystick.
+  // Captura a orientação da câmera somente quando o personagem começa a andar.
+  if(!wasMoving){movementCameraYaw=cameraYaw;wasMoving=true;}
+  // Movimento digitalizado por direção, relativo à orientação capturada no início.
+  // Assim, a câmera pode girar livremente sem alterar o rumo do esqueleto.
   const inputX=move.x/rawMag,inputY=move.y/rawMag;
-  // Direção do joystick relativa à orientação horizontal atual da câmera.
-  const dirX=inputX*Math.cos(cameraYaw)+inputY*Math.sin(cameraYaw);
-  const dirZ=-inputX*Math.sin(cameraYaw)+inputY*Math.cos(cameraYaw);
+  const dirX=inputX*Math.cos(movementCameraYaw)+inputY*Math.sin(movementCameraYaw);
+  const dirZ=-inputX*Math.sin(movementCameraYaw)+inputY*Math.cos(movementCameraYaw);
   const dx=dirX*maxSpeed*dt,dz=dirZ*maxSpeed*dt;
   const nextX=THREE.MathUtils.clamp(actor.position.x+dx,-4.65,4.65);
   const nextZ=THREE.MathUtils.clamp(actor.position.z+dz,-4.65,4.65);
@@ -213,6 +217,9 @@ function animate(){
    // A animação avança pela distância real: mesma cadência em todos os sentidos.
    runPhase+=actualDistance*(Math.PI*2/(maxSpeed*.62));
   }
+ }else{
+  // Ao parar, libera a captura para que a próxima caminhada use a câmera atual.
+  wasMoving=false;
  }
  locomotionBlend=THREE.MathUtils.damp(locomotionBlend,moving?1:0,12,dt);
  updateRig(0,runPhase,locomotionBlend);
