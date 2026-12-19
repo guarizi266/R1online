@@ -140,7 +140,9 @@ let runPhase=0,locomotionBlend=0;
 function updateRig(t,runPhase,locomotionBlend){
  // A fase só avança conforme a distância percorrida; parado, o rig fica imóvel.
  const cycle=runPhase,amp=THREE.MathUtils.clamp(locomotionBlend,0,1);
- const bob=amp*(.012+Math.abs(Math.sin(cycle*2))*.018);
+ // Pequenos impulsos verticais em cada passada dão sensação de corrida, sem saltos exagerados.
+ const hop=Math.pow(Math.abs(Math.sin(cycle)),2);
+ const bob=amp*(.008+hop*.045);
  // Inclinação do tronco de 30 graus durante a corrida; locomotionBlend
  // faz a transição suave de volta à postura idle quando o personagem para.
  const RUN_FORWARD_LEAN_DEG=30;
