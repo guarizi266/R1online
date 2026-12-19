@@ -156,16 +156,18 @@ function updateRig(t,runPhase,locomotionBlend){
  const fL=footPath(phaseL),fR=footPath(phaseR);
  const footTargetL=v(-.12,.105+bob+fL.y*amp,fL.z*amp);
  const footTargetR=v(.12,.105+bob+fR.y*amp,fR.z*amp);
- const kneeTargetL=solveTwoBone(v(-.12,.88+bob,0),footTargetL,.49,.49,v(-.12,.48,-.8));
- const kneeTargetR=solveTwoBone(v(.12,.88+bob,0),footTargetR,.49,.49,v(.12,.48,-.8));
+ const legBoneLength=.388+.102*amp;
+ const kneeTargetL=solveTwoBone(v(-.12,.88+bob,0),footTargetL,legBoneLength,legBoneLength,v(-.12,.48,-.8));
+ const kneeTargetR=solveTwoBone(v(.12,.88+bob,0),footTargetR,legBoneLength,legBoneLength,v(.12,.48,-.8));
  kneeL.position.copy(kneeTargetL);kneeR.position.copy(kneeTargetR);footL.position.copy(footTargetL);footR.position.copy(footTargetR);
  placeSegment(upperLegL,v(-.12,.88+bob,0),kneeTargetL);placeSegment(lowerLegL,kneeTargetL,footTargetL);
  placeSegment(upperLegR,v(.12,.88+bob,0),kneeTargetR);placeSegment(lowerLegR,kneeTargetR,footTargetR);
 
- const handTargetL=v(-.32,1.045+bob*amp,chestZ+Math.sin(phaseL+Math.PI)*.17*amp);
- const handTargetR=v(.32,1.045+bob*amp,chestZ+Math.sin(phaseR+Math.PI)*.17*amp);
- const elbowTargetL=solveTwoBone(v(-.22,1.34+bob,chestZ),handTargetL,.37,.37,v(-.32,1.16,.8));
- const elbowTargetR=solveTwoBone(v(.22,1.34+bob,chestZ),handTargetR,.37,.37,v(.32,1.16,.8));
+ const handTargetL=v(-(.22+.10*amp),.76+.285*amp+bob*amp,chestZ+Math.sin(phaseL+Math.PI)*.17*amp);
+ const handTargetR=v(.22+.10*amp,.76+.285*amp+bob*amp,chestZ+Math.sin(phaseR+Math.PI)*.17*amp);
+ const armBoneLength=.29+.08*amp;
+ const elbowTargetL=solveTwoBone(v(-.22,1.34+bob,chestZ),handTargetL,armBoneLength,armBoneLength,v(-.32,1.16,.8));
+ const elbowTargetR=solveTwoBone(v(.22,1.34+bob,chestZ),handTargetR,armBoneLength,armBoneLength,v(.32,1.16,.8));
  elbowL.position.copy(elbowTargetL);elbowR.position.copy(elbowTargetR);handL.position.copy(handTargetL);handR.position.copy(handTargetR);
  placeSegment(upperArmL,v(-.22,1.34+bob,chestZ),elbowTargetL);placeSegment(lowerArmL,elbowTargetL,handTargetL);
  placeSegment(upperArmR,v(.22,1.34+bob,chestZ),elbowTargetR);placeSegment(lowerArmR,elbowTargetR,handTargetR);
