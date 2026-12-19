@@ -173,8 +173,8 @@ function updateRig(t,runPhase,locomotionBlend){
  const kneeRawR=solveTwoBone(hipTargetR,footTargetR,legBoneLength,legBoneLength,v(.12,.48,-.8));
  const kneeMidL=new THREE.Vector3().lerpVectors(hipTargetL,footTargetL,.5);
  const kneeMidR=new THREE.Vector3().lerpVectors(hipTargetR,footTargetR,.5);
- const kneeTargetL=kneeMidL.lerp(kneeRawL,.32);
- const kneeTargetR=kneeMidR.lerp(kneeRawR,.32);
+ const kneeTargetL=kneeMidL.lerp(kneeRawL,.12);
+ const kneeTargetR=kneeMidR.lerp(kneeRawR,.12);
  kneeL.position.copy(kneeTargetL);kneeR.position.copy(kneeTargetR);footL.position.copy(footTargetL);footR.position.copy(footTargetR);
  placeSegment(upperLegL,v(-.12,.88+bob,0),kneeTargetL);placeSegment(lowerLegL,kneeTargetL,footTargetL);
  placeSegment(upperLegR,v(.12,.88+bob,0),kneeTargetR);placeSegment(lowerLegR,kneeTargetR,footTargetR);
