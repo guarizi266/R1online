@@ -203,8 +203,8 @@ function updateRig(t,runPhase,locomotionBlend){
  const kneeTargetL=kneeMidL.lerp(kneeRawL,forwardFlexL);
  const kneeTargetR=kneeMidR.lerp(kneeRawR,forwardFlexR);
  // Eleva ligeiramente o joelho durante o avanço, sem alterar o grau de flexão.
- const kneeLiftL=.085*Math.sin(Math.PI*recoveryL);
- const kneeLiftR=.085*Math.sin(Math.PI*recoveryR);
+ const kneeLiftL=.095*Math.sin(Math.PI*recoveryL);
+ const kneeLiftR=.095*Math.sin(Math.PI*recoveryR);
  kneeTargetL.y+=kneeLiftL;
  kneeTargetR.y+=kneeLiftR;
  kneeL.position.copy(kneeTargetL);kneeR.position.copy(kneeTargetR);footL.position.copy(footTargetL);footR.position.copy(footTargetR);
