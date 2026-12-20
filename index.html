@@ -140,9 +140,16 @@ let runPhase=0,locomotionBlend=0;
 function updateRig(t,runPhase,locomotionBlend){
  // A fase só avança conforme a distância percorrida; parado, o rig fica imóvel.
  const cycle=runPhase,amp=THREE.MathUtils.clamp(locomotionBlend,0,1);
- // Pequenos impulsos verticais em cada passada dão sensação de corrida, sem saltos exagerados.
- const hop=Math.pow(Math.abs(Math.sin(cycle)),2);
- const bob=amp*(.008+hop*.045);
+ // A elevação do tronco acompanha somente a fase em que os dois pés estão no ar.
+ const stance=.40;
+ const phase01=phase=>((phase%(Math.PI*2))+(Math.PI*2)%(Math.PI*2))/(Math.PI*2);
+ const pL=phase01(cycle),pR=phase01(cycle+Math.PI);
+ function flightPulse(p){
+  if(p>=stance&&p<.5)return Math.sin(Math.PI*(p-stance)/(.5-stance));
+  if(p>=.9)return Math.sin(Math.PI*(p-.9)/.1);
+  return 0;
+ }
+ const bob=amp*(.004+Math.max(flightPulse(pL),flightPulse(pR))*.055);
  // Inclinação do tronco de 30 graus durante a corrida; locomotionBlend
  // faz a transição suave de volta à postura idle quando o personagem para.
  const RUN_FORWARD_LEAN_DEG=30;
@@ -157,16 +164,23 @@ function updateRig(t,runPhase,locomotionBlend){
  placeSegment(shoulderBar,v(-.22,1.34+bob,chestZ),v(.22,1.34+bob,chestZ));
  hipL.position.set(-.105,.88+bob,0);hipR.position.set(.105,.88+bob,0);
 
- const stride=1.6,stance=.62,footLift=.19;
+ // A passada acompanha o deslocamento real do personagem durante a fase de apoio.
+ const stride=4.2*.62*stance,footLift=.22;
  function footPath(phase){
-  const p=((phase%(Math.PI*2))+(Math.PI*2))%(Math.PI*2)/(Math.PI*2);
-  if(p<stance){const q=p/stance;return {z:-stride*.5+q*stride,y:0};}
-  const q=(p-stance)/(1-stance);return {z:stride*.5-q*stride,y:Math.sin(Math.PI*q)*footLift};
+  const p=phase01(phase);
+  if(p<stance){
+   const q=p/stance;
+   return {z:-stride*.5+q*stride,y:0};
+  }
+  const q=(p-stance)/(1-stance);
+  const smooth=q*q*(3-2*q);
+  return {z:stride*.5-smooth*stride,y:Math.pow(Math.sin(Math.PI*q),.85)*footLift};
  }
  const phaseL=cycle,phaseR=cycle+Math.PI;
  const fL=footPath(phaseL),fR=footPath(phaseR);
- const footTargetL=v(-.12,.105+bob+fL.y*amp,fL.z*amp);
- const footTargetR=v(.12,.105+bob+fR.y*amp,fR.z*amp);
+ // O pé apoiado fica na altura fixa do terreno; só o pé em recuperação sobe.
+ const footTargetL=v(-.12,.105+fL.y*amp,fL.z*amp);
+ const footTargetR=v(.12,.105+fR.y*amp,fR.z*amp);
  const legBoneLength=.388+.102*amp;
  const hipTargetL=v(-.12,.88+bob,0),hipTargetR=v(.12,.88+bob,0);
  // Mantém a flexão natural da corrida, mas reduz bastante o desvio dos joelhos
