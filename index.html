@@ -171,15 +171,16 @@ function updateRig(t,runPhase,locomotionBlend){
 
  // A passada acompanha o deslocamento real do personagem durante a fase de apoio.
  const stride=4.2*.78*stance,footLift=.24;
+ const frontReach=stride*.5,rearReach=stride*.56;
  function footPath(phase){
   const p=phase01(phase);
   if(p<stance){
    const q=p/stance;
-   return {z:-stride*.5+q*stride,y:0};
+   return {z:-frontReach+q*(frontReach+rearReach),y:0};
   }
   const q=(p-stance)/(1-stance);
   const smooth=q*q*(3-2*q);
-  return {z:stride*.5-smooth*stride,y:Math.pow(Math.sin(Math.PI*q),.85)*footLift};
+  return {z:rearReach-smooth*(frontReach+rearReach),y:Math.pow(Math.sin(Math.PI*q),.85)*footLift};
  }
  const phaseL=cycle,phaseR=cycle+Math.PI;
  const fL=footPath(phaseL),fR=footPath(phaseR);
