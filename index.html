@@ -142,7 +142,7 @@ function updateRig(t,runPhase,locomotionBlend){
  const cycle=runPhase,amp=THREE.MathUtils.clamp(locomotionBlend,0,1);
  // A elevação do tronco acompanha somente a fase em que os dois pés estão no ar.
  const stance=.40;
- const phase01=phase=>((phase%(Math.PI*2))+(Math.PI*2)%(Math.PI*2))/(Math.PI*2);
+ const phase01=phase=>(((phase%(Math.PI*2))+(Math.PI*2))%(Math.PI*2))/(Math.PI*2);
  const pL=phase01(cycle),pR=phase01(cycle+Math.PI);
  function flightPulse(p){
   if(p>=stance&&p<.5)return Math.sin(Math.PI*(p-stance)/(.5-stance));
