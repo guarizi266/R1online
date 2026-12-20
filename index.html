@@ -198,8 +198,8 @@ function updateRig(t,runPhase,locomotionBlend){
  // Aumenta a flexão somente na fase em que a perna vem para frente.
  const recoveryL=Math.max(0,Math.min(1,(phase01(phaseL)-stance)/(1-stance)));
  const recoveryR=Math.max(0,Math.min(1,(phase01(phaseR)-stance)/(1-stance)));
- const forwardFlexL=.32+.38*Math.sin(Math.PI*recoveryL);
- const forwardFlexR=.32+.38*Math.sin(Math.PI*recoveryR);
+ const forwardFlexL=.32+.42*Math.sin(Math.PI*recoveryL);
+ const forwardFlexR=.32+.42*Math.sin(Math.PI*recoveryR);
  const kneeTargetL=kneeMidL.lerp(kneeRawL,forwardFlexL);
  const kneeTargetR=kneeMidR.lerp(kneeRawR,forwardFlexR);
  // Eleva ligeiramente o joelho durante o avanço, sem alterar o grau de flexão.
