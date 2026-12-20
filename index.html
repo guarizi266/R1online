@@ -195,11 +195,18 @@ function updateRig(t,runPhase,locomotionBlend){
  placeSegment(upperLegL,v(-.12,.88+bob,0),kneeTargetL);placeSegment(lowerLegL,kneeTargetL,footTargetL);
  placeSegment(upperLegR,v(.12,.88+bob,0),kneeTargetR);placeSegment(lowerLegR,kneeTargetR,footTargetR);
 
- const handTargetL=v(-(.22+.10*amp),.76+.285*amp+bob*amp,chestZ+Math.sin(phaseL+Math.PI)*.17*amp);
- const handTargetR=v(.22+.10*amp,.76+.285*amp+bob*amp,chestZ+Math.sin(phaseR+Math.PI)*.17*amp);
+ // Na corrida, os braços descem junto ao corpo e mantêm cerca de 10% da flexão do IK.
+ // No idle, os alvos originais permanecem inalterados.
+ const handTargetL=v(-(.22+.04*amp),.76-.08*amp+bob*amp,chestZ+Math.sin(phaseL+Math.PI)*.10*amp);
+ const handTargetR=v(.22+.04*amp,.76-.08*amp+bob*amp,chestZ+Math.sin(phaseR+Math.PI)*.10*amp);
  const armBoneLength=.29+.08*amp;
- const elbowTargetL=solveTwoBone(v(-.22,1.34+bob,chestZ),handTargetL,armBoneLength,armBoneLength,v(-.32,1.16,.8));
- const elbowTargetR=solveTwoBone(v(.22,1.34+bob,chestZ),handTargetR,armBoneLength,armBoneLength,v(.32,1.16,.8));
+ const shoulderL=v(-.22,1.34+bob,chestZ),shoulderR=v(.22,1.34+bob,chestZ);
+ const elbowRawL=solveTwoBone(shoulderL,handTargetL,armBoneLength,armBoneLength,v(-.32,1.16,.8));
+ const elbowRawR=solveTwoBone(shoulderR,handTargetR,armBoneLength,armBoneLength,v(.32,1.16,.8));
+ const elbowMidL=new THREE.Vector3().lerpVectors(shoulderL,handTargetL,.5);
+ const elbowMidR=new THREE.Vector3().lerpVectors(shoulderR,handTargetR,.5);
+ const elbowTargetL=elbowMidL.lerp(elbowRawL,.10*amp);
+ const elbowTargetR=elbowMidR.lerp(elbowRawR,.10*amp);
  elbowL.position.copy(elbowTargetL);elbowR.position.copy(elbowTargetR);handL.position.copy(handTargetL);handR.position.copy(handTargetR);
  placeSegment(upperArmL,v(-.22,1.34+bob,chestZ),elbowTargetL);placeSegment(lowerArmL,elbowTargetL,handTargetL);
  placeSegment(upperArmR,v(.22,1.34+bob,chestZ),elbowTargetR);placeSegment(lowerArmR,elbowTargetR,handTargetR);
