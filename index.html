@@ -142,7 +142,7 @@ function updateRig(t,runPhase,locomotionBlend){
  const cycle=runPhase,amp=THREE.MathUtils.clamp(locomotionBlend,0,1);
  // Impulso de corrida sustentado: elevação baixa, longa e sem efeito de quique.
  const stance=.40;
- const phase01=phase=>((((phase%(Math.PI*2))+(Math.PI*2))%(Math.PI*2))/(Math.PI*2);
+ const phase01=phase=>(((phase%(Math.PI*2))+(Math.PI*2))%(Math.PI*2))/(Math.PI*2);
  const pL=phase01(cycle),pR=phase01(cycle+Math.PI);
  function flightPulse(p){
   // A subida ocupa mais tempo, mantém uma breve sustentação e desce gradualmente.
