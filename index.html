@@ -36,13 +36,15 @@ const hemi=new THREE.HemisphereLight(0xffffff,0x91a878,2.0);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-5,10,6);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-8;sun.shadow.camera.right=8;sun.shadow.camera.top=8;sun.shadow.camera.bottom=-8;scene.add(sun);
 
-const loader=new THREE.TextureLoader();
-const grass=loader.load('./assets/grass.webp');
-grass.colorSpace=THREE.SRGBColorSpace;
-grass.wrapS=THREE.ClampToEdgeWrapping;grass.wrapT=THREE.ClampToEdgeWrapping;
-grass.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(10,10),new THREE.MeshStandardMaterial({map:grass,roughness:1,metalness:0}));
+// Terreno provisório plano de 15 x 15 metros, sem depender de arquivos de textura.
+const ground=new THREE.Mesh(
+ new THREE.PlaneGeometry(15,15),
+ new THREE.MeshStandardMaterial({color:0x789b68,roughness:1,metalness:0})
+);
 ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+// Grade de 1 metro para visualizar as dimensões do terreno durante os testes.
+const terrainGrid=new THREE.GridHelper(15,15,0x405b38,0x9bb18b);
+terrainGrid.position.y=.012;scene.add(terrainGrid);
 
 // Personagem-palito 3D: segmentos articulados e juntas esféricas.
 const actor=new THREE.Group();scene.add(actor);
@@ -237,8 +239,8 @@ function animate(){
   const dirX=inputX*Math.cos(movementCameraYaw)+inputY*Math.sin(movementCameraYaw);
   const dirZ=-inputX*Math.sin(movementCameraYaw)+inputY*Math.cos(movementCameraYaw);
   const dx=dirX*maxSpeed*dt,dz=dirZ*maxSpeed*dt;
-  const nextX=THREE.MathUtils.clamp(actor.position.x+dx,-4.65,4.65);
-  const nextZ=THREE.MathUtils.clamp(actor.position.z+dz,-4.65,4.65);
+  const nextX=THREE.MathUtils.clamp(actor.position.x+dx,-7.15,7.15);
+  const nextZ=THREE.MathUtils.clamp(actor.position.z+dz,-7.15,7.15);
   const actualDistance=Math.hypot(nextX-actor.position.x,nextZ-actor.position.z);
   actor.position.x=nextX;actor.position.z=nextZ;
   if(actualDistance>.00001){
