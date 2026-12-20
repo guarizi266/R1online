@@ -140,6 +140,9 @@ let runPhase=0,locomotionBlend=0;
 function updateRig(t,runPhase,locomotionBlend){
  // A fase só avança conforme a distância percorrida; parado, o rig fica imóvel.
  const cycle=runPhase,amp=THREE.MathUtils.clamp(locomotionBlend,0,1);
+ // Inclina o corpo inteiro levemente para a frente durante a corrida,
+ // usando a base do rig como pivô; a transição acompanha o locomotionBlend.
+ rig.rotation.x=-THREE.MathUtils.degToRad(5)*amp;
  // Impulso de corrida sustentado: elevação baixa, longa e sem efeito de quique.
  const stance=.40;
  const phase01=phase=>(((phase%(Math.PI*2))+(Math.PI*2))%(Math.PI*2))/(Math.PI*2);
