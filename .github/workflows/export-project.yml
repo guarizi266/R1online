@@ -1,0 +1,23 @@
+name: Export Eudora Online ZIP
+on:
+  push:
+    paths:
+      - '.github/workflows/export-project.yml'
+permissions:
+  contents: read
+  actions: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create project archive
+        run: |
+          mkdir -p "Eudora Online"
+          git archive --format=zip HEAD -o "Eudora Online/Eudora Online.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Eudora-Online-Project
+          path: "Eudora Online/Eudora Online.zip"
+          if-no-files-found: error
+          retention-days: 7
