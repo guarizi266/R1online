@@ -195,11 +195,15 @@ function updateRig(t,runPhase,locomotionBlend){
  placeSegment(upperLegL,v(-.12,.88+bob,0),kneeTargetL);placeSegment(lowerLegL,kneeTargetL,footTargetL);
  placeSegment(upperLegR,v(.12,.88+bob,0),kneeTargetR);placeSegment(lowerLegR,kneeTargetR,footTargetR);
 
- const handTargetL=v(-(.22+.10*amp),.76+.285*amp+bob*amp,chestZ+Math.sin(phaseL+Math.PI)*.17*amp);
- const handTargetR=v(.22+.10*amp,.76+.285*amp+bob*amp,chestZ+Math.sin(phaseR+Math.PI)*.17*amp);
+ // Ajuste isolado da pose: mãos um pouco mais baixas durante a corrida.
+ // A solução IK original é mantida; apenas suavizamos a flexão dos cotovelos para 10%.
+ const handTargetL=v(-(.22+.10*amp),.76+.205*amp+bob*amp,chestZ+Math.sin(phaseL+Math.PI)*.17*amp);
+ const handTargetR=v(.22+.10*amp,.76+.205*amp+bob*amp,chestZ+Math.sin(phaseR+Math.PI)*.17*amp);
  const armBoneLength=.29+.08*amp;
  const elbowTargetL=solveTwoBone(v(-.22,1.34+bob,chestZ),handTargetL,armBoneLength,armBoneLength,v(-.32,1.16,.8));
  const elbowTargetR=solveTwoBone(v(.22,1.34+bob,chestZ),handTargetR,armBoneLength,armBoneLength,v(.32,1.16,.8));
+ elbowTargetL.lerp(new THREE.Vector3().lerpVectors(v(-.22,1.34+bob,chestZ),handTargetL,.5),.90*amp);
+ elbowTargetR.lerp(new THREE.Vector3().lerpVectors(v(.22,1.34+bob,chestZ),handTargetR,.5),.90*amp);
  elbowL.position.copy(elbowTargetL);elbowR.position.copy(elbowTargetR);handL.position.copy(handTargetL);handR.position.copy(handTargetR);
  placeSegment(upperArmL,v(-.22,1.34+bob,chestZ),elbowTargetL);placeSegment(lowerArmL,elbowTargetL,handTargetL);
  placeSegment(upperArmR,v(.22,1.34+bob,chestZ),elbowTargetR);placeSegment(lowerArmR,elbowTargetR,handTargetR);
