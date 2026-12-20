@@ -154,7 +154,7 @@ function updateRig(t,runPhase,locomotionBlend){
   if(q<fall)return 1;
   const x=(q-fall)/(1-fall);return 1-x*x*(3-2*x);
  }
- const bob=amp*(.001+Math.max(flightPulse(pL),flightPulse(pR))*.022);
+ const bob=amp*(.001+Math.max(flightPulse(pL),flightPulse(pR))*.032);
  // Inclinação do tronco de 30 graus durante a corrida; locomotionBlend
  // faz a transição suave de volta à postura idle quando o personagem para.
  const RUN_FORWARD_LEAN_DEG=30;
