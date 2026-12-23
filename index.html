@@ -271,7 +271,10 @@ function drawCharacterArt(){
  camera.updateMatrixWorld(true);actor.updateMatrixWorld(true);
  const project=obj=>{const q=obj.getWorldPosition(new THREE.Vector3()).project(camera);return {x:(q.x*.5+.5)*w,y:(-q.y*.5+.5)*h,z:q.z};};
  const points={pelvis:project(pelvis),chest:project(chest),head:project(head),shoulderL:project(shoulderL),shoulderR:project(shoulderR),hipL:project(hipL),hipR:project(hipR),kneeL:project(kneeL),kneeR:project(kneeR),elbowL:project(elbowL),elbowR:project(elbowR),handL:project(handL),handR:project(handR),footL:project(footL),footR:project(footR)};
- const scale=h/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*Math.max(1,cameraDistance));
+ const worldOrigin=actor.getWorldPosition(new THREE.Vector3());
+ const screenBase=worldOrigin.clone().project(camera);
+ const screenTop=worldOrigin.clone().add(new THREE.Vector3(0,1,0)).project(camera);
+ const scale=Math.hypot((screenTop.x-screenBase.x)*w*.5,(screenTop.y-screenBase.y)*h*.5);
  const front=Math.cos(actor.rotation.y-cameraYaw)<0;
  drawElfCanvas(artCtx,points,{front,scale});
 }
