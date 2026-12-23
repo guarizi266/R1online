@@ -8,32 +8,7 @@
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#c9ebff;touch-action:none}
 #game{position:fixed;inset:0;width:100%;height:100%;display:block}
-#artCanvas{position:fixed;inset:0;width:100%;height:100%;display:none;pointer-events:none;z-index:3}
-#visualToggle{position:fixed;right:14px;top:14px;z-index:8;border:1px solid #ffffff99;border-radius:10px;padding:10px 13px;background:#18251dcc;color:#fff;font:600 13px system-ui;box-shadow:0 2px 10px #0004;touch-action:manipulation}
-#joystick{position:fixed;left:24px;bottom:28px;width:124px;height:124px;border:2px solid #ffffff88;border-radius:50%;background:#ffffff30;z-index:5;touch-action:none;display:grid;place-items:center}
-#knob{width:54px;height:54px;border-radius:50%;background:#ffffffb8;border:2px solid #ffffffdd;box-shadow:0 3px 12px #35566a33;transform:translate(0,0)}
-@media(min-width:800px){#joystick{width:138px;height:138px;left:34px;bottom:34px}#knob{width:60px;height:60px}}
-</style>
-</head>
-<body>
-<canvas id="game"></canvas>
-<canvas id="artCanvas" aria-label="Visualização 2D do personagem"></canvas>
-<button id="visualToggle" type="button">Ver arte do personagem</button>
-<div id="joystick"><div id="knob"></div></div>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { EudoraAnimationSystem, createProceduralThreeAdapter } from './assets/eas/eudora-animation-system.js';
-import { drawElfCanvas } from './assets/eas/elf-canvas-art.js';
-
-const canvas=document.querySelector('#game');
-const artCanvas=document.querySelector('#artCanvas');
-const artCtx=artCanvas.getContext('2d');
-const visualToggle=document.querySelector('#visualToggle');
-let showCharacterArt=false;
-function resizeArtCanvas(){const dpr=Math.min(devicePixelRatio||1,2);artCanvas.width=Math.round(innerWidth*dpr);artCanvas.height=Math.round(innerHeight*dpr);artCtx.setTransform(dpr,0,0,dpr,0,0);}
-resizeArtCanvas();
-visualToggle.addEventListener('click',()=>{showCharacterArt=!showCharacterArt;rig.visible=!showCharacterArt;artCanvas.style.display=showCharacterArt?'block':'none';visualToggle.textContent=showCharacterArt?'Ver esqueleto 3D':'Ver arte do personagem';});
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+nvisualToggle.addEventListener('click',()=>{showElfModel=!showElfModel;elfModel.visible=showElfModel;rig.visible=!showElfModel;visualToggle.textContent=showElfModel?'Ver esqueleto 3D':'Ver personagem 3D';});\nconst renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -244,7 +219,23 @@ function updateRig(t,runPhase,locomotionBlend){
  placeSegment(upperArmL,v(-.22,1.34+bob,chestZ),elbowTargetL);placeSegment(lowerArmL,elbowTargetL,handTargetL);
  placeSegment(upperArmR,v(.22,1.34+bob,chestZ),elbowTargetR);placeSegment(lowerArmR,elbowTargetR,handTargetR);
 }
-// EAS centraliza o registro e a atualização dos personagens.
+
+const elfModel=new THREE.Group();actor.add(elfModel);rig.visible=false;
+const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:1,flatShading:true});
+const skin=mat(0xe7d5d2),hi=mat(0xffeee8),shade=mat(0xb48f91),ink=mat(0x39262b),hair=mat(0xe8e9e8),hairHi=mat(0xffffff),hairShade=mat(0x9da6ad),cloth=mat(0x426b34),clothHi=mat(0x789653),clothDark=mat(0x203e25);
+function orb(parent,material,p,s,edge=true){if(edge){const o=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),ink);o.position.set(...p);o.scale.set(s[0]*1.07,s[1]*1.07,s[2]*1.07);parent.add(o);}const m=new THREE.Mesh(new THREE.SphereGeometry(1,12,10),material);m.position.set(...p);m.scale.set(...s);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
+function limb(parent,a,b,material){const g=new THREE.Group(),m=new THREE.Mesh(new THREE.CylinderGeometry(b,a,1,10),material);m.castShadow=true;g.add(m);parent.add(g);return g;}
+function fit(g,a,b){const d=new THREE.Vector3().subVectors(b,a);g.position.copy(a).add(b).multiplyScalar(.5);g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());g.children[0].scale.y=Math.max(.001,d.length());}
+const body=new THREE.Group();elfModel.add(body);orb(body,skin,[0,1.28,0],[.235,.30,.135]);orb(body,hi,[-.105,1.39,.075],[.115,.115,.075],false);orb(body,hi,[.105,1.39,.075],[.115,.115,.075],false);orb(body,shade,[0,1.17,.10],[.14,.15,.035],false);orb(body,skin,[0,1.02,0],[.16,.17,.105]);orb(body,hi,[-.055,1.08,.09],[.052,.08,.025],false);orb(body,hi,[.055,1.08,.09],[.052,.08,.025],false);
+const shorts=orb(elfModel,cloth,[0,.91,0],[.235,.17,.15]);orb(elfModel,clothHi,[0,.94,.125],[.16,.105,.025],false);orb(elfModel,clothDark,[0,.84,.12],[.19,.07,.025],false);
+const neck=orb(elfModel,skin,[0,1.53,0],[.07,.13,.07]);const head3D=new THREE.Group();elfModel.add(head3D);orb(head3D,skin,[0,1.70,0],[.115,.16,.105]);orb(head3D,hi,[-.035,1.72,.085],[.035,.06,.02],false);orb(head3D,hi,[.035,1.72,.085],[.035,.06,.02],false);
+for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.07,.25,5),skin);ear.position.set(side*.18,1.75,0);ear.rotation.z=-side*Math.PI/2;ear.castShadow=true;head3D.add(ear);orb(head3D,ink,[side*.045,1.75,.103],[.023,.009,.008],false);}
+orb(head3D,hair,[0,1.82,-.015],[.13,.105,.12]);for(let i=-2;i<=2;i++){const strand=new THREE.Mesh(new THREE.CapsuleGeometry(.018,.30,3,6),i%2?hair:hairShade);strand.position.set(i*.042,1.63,-.075);strand.rotation.z=i*.1;strand.castShadow=true;head3D.add(strand);}for(const side of [-1,1]){const bang=new THREE.Mesh(new THREE.CapsuleGeometry(.018,.24,3,6),hairHi);bang.position.set(side*.07,1.70,.07);bang.rotation.z=-side*.2;head3D.add(bang);}
+orb(head3D,ink,[-.045,1.755,.103],[.023,.009,.008],false);orb(head3D,ink,[.045,1.755,.103],[.023,.009,.008],false);
+const L={a:limb(elfModel,.075,.055,skin),b:limb(elfModel,.055,.04,skin),c:limb(elfModel,.075,.055,skin),d:limb(elfModel,.055,.04,skin),e:limb(elfModel,.105,.07,skin),f:limb(elfModel,.07,.043,skin),g:limb(elfModel,.105,.07,skin),h:limb(elfModel,.07,.043,skin)};
+const J=Array.from({length:8},()=>orb(elfModel,skin,[0,0,0],[.05,.05,.05]));const H=[orb(elfModel,skin,[0,0,0],[.05,.06,.045]),orb(elfModel,skin,[0,0,0],[.05,.06,.045])],F=[orb(elfModel,skin,[0,0,0],[.07,.04,.13]),orb(elfModel,skin,[0,0,0],[.07,.04,.13])];
+function updateElfModel(){elfModel.position.copy(rig.position);elfModel.rotation.copy(rig.rotation);const p=o=>o.position.clone(),sl=p(shoulderL),sr=p(shoulderR),el=p(elbowL),er=p(elbowR),hl=p(handL),hr=p(handR),il=p(hipL),ir=p(hipR),kl=p(kneeL),kr=p(kneeR),fl=p(footL),fr=p(footR);fit(L.a,sl,el);fit(L.b,el,hl);fit(L.c,sr,er);fit(L.d,er,hr);fit(L.e,il,kl);fit(L.f,kl,fl);fit(L.g,ir,kr);fit(L.h,kr,fr);[el,er,kl,kr,sl,sr,il,ir].forEach((v,n)=>J[n].position.copy(v));H[0].position.copy(hl);H[1].position.copy(hr);F[0].position.copy(fl).y-=.035;F[1].position.copy(fr).y-=.035;body.position.y=chest.position.y-1.28;body.position.z=chest.position.z*.5;body.rotation.x=rig.rotation.x;head3D.position.y=head.position.y-1.70;head3D.rotation.copy(head.rotation);neck.position.set(0,1.53+chest.position.y-1.38,chest.position.z*.8);shorts.position.y=pelvis.position.y-.91;}
+\n// EAS centraliza o registro e a atualização dos personagens.
 const eas = new EudoraAnimationSystem();
 eas.registerCharacter('player', createProceduralThreeAdapter(rig, context => {
  updateRig(0, context.runPhase, context.locomotionBlend);
@@ -264,20 +255,8 @@ addEventListener('pointermove',e=>{if(!cameraPointers.has(e.pointerId))return;ca
 function endCamera(e){cameraPointers.delete(e.pointerId);if(cameraPointers.size===1){const p=[...cameraPointers.values()][0];lastCamX=p.x;lastCamY=p.y;}}
 addEventListener('pointerup',endCamera);addEventListener('pointercancel',endCamera);
 addEventListener('wheel',e=>{cameraDistance=THREE.MathUtils.clamp(cameraDistance+e.deltaY*.014,3,36);},{passive:true});
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));resizeArtCanvas();});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));});
 
-function drawCharacterArt(){
- const w=innerWidth,h=innerHeight;artCtx.clearRect(0,0,w,h);
- camera.updateMatrixWorld(true);actor.updateMatrixWorld(true);
- const project=obj=>{const q=obj.getWorldPosition(new THREE.Vector3()).project(camera);return {x:(q.x*.5+.5)*w,y:(-q.y*.5+.5)*h,z:q.z};};
- const points={pelvis:project(pelvis),chest:project(chest),head:project(head),shoulderL:project(shoulderL),shoulderR:project(shoulderR),hipL:project(hipL),hipR:project(hipR),kneeL:project(kneeL),kneeR:project(kneeR),elbowL:project(elbowL),elbowR:project(elbowR),handL:project(handL),handR:project(handR),footL:project(footL),footR:project(footR)};
- const worldOrigin=actor.getWorldPosition(new THREE.Vector3());
- const screenBase=worldOrigin.clone().project(camera);
- const screenTop=worldOrigin.clone().add(new THREE.Vector3(0,1,0)).project(camera);
- const scale=Math.hypot((screenTop.x-screenBase.x)*w*.5,(screenTop.y-screenBase.y)*h*.5);
- const front=Math.cos(actor.rotation.y-cameraYaw)<0;
- drawElfCanvas(artCtx,points,{front,scale});
-}
 function animate(){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
@@ -307,13 +286,13 @@ function animate(){
   wasMoving=false;
  }
  locomotionBlend=THREE.MathUtils.damp(locomotionBlend,moving?1:0,12,dt);
- eas.updateCharacter('player',{runPhase,locomotionBlend,deltaTime:dt});
+ eas.updateCharacter('player',{runPhase,locomotionBlend,deltaTime:dt});updateElfModel();
  const target=v(actor.position.x,actor.position.y+1.0,actor.position.z);
  const horizontal=Math.cos(cameraPitch)*cameraDistance;
  camera.position.set(target.x+Math.sin(cameraYaw)*horizontal,target.y+Math.sin(cameraPitch)*cameraDistance,target.z+Math.cos(cameraYaw)*horizontal);
  camera.lookAt(target);
  renderer.render(scene,camera);
- if(showCharacterArt)drawCharacterArt();
+ 
 }
 animate();
 </script>
