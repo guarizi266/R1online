@@ -11,14 +11,18 @@
 #joystick{position:fixed;left:24px;bottom:28px;width:124px;height:124px;border:2px solid #ffffff88;border-radius:50%;background:#ffffff30;z-index:5;touch-action:none;display:grid;place-items:center}
 #knob{width:54px;height:54px;border-radius:50%;background:#ffffffb8;border:2px solid #ffffffdd;box-shadow:0 3px 12px #35566a33;transform:translate(0,0)}
 @media(min-width:800px){#joystick{width:138px;height:138px;left:34px;bottom:34px}#knob{width:60px;height:60px}}
+#characterToggle{position:fixed;top:16px;right:16px;z-index:8;border:1px solid #ffffffb8;border-radius:12px;padding:11px 15px;background:#233b32e8;color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 3px 12px #1c2b3038;touch-action:manipulation}
+#characterToggle:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 <div id="joystick"><div id="knob"></div></div>
+<button id="characterToggle" type="button" aria-pressed="false">Ver arte</button>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { EudoraAnimationSystem, createProceduralThreeAdapter } from './assets/eas/eudora-animation-system.js';
+import { createElfCanvasArt } from './assets/elfo-branco-canvas.js';
 
 const canvas=document.querySelector('#game');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
@@ -238,6 +242,21 @@ eas.registerCharacter('player', createProceduralThreeAdapter(rig, context => {
  updateRig(0, context.runPhase, context.locomotionBlend);
 }), { height: 1.8, capabilities: ['idle','run'] });
 
+// Camada de arte 2D procedural: usa as articulações do rig atual, sem alterar a animação.
+const elfArt = createElfCanvasArt({
+ THREE, actor, rig, camera,
+ joints: { pelvis, chest, shoulderL, shoulderR, hipL, hipR, kneeL, kneeR,
+           elbowL, elbowR, handL, handR, footL, footR, head }
+});
+const characterToggle=document.querySelector('#characterToggle');
+let showElfArt=false;
+characterToggle.addEventListener('click',()=>{
+ showElfArt=!showElfArt;
+ elfArt.setVisible(showElfArt);
+ characterToggle.textContent=showElfArt?'Ver esqueleto':'Ver arte';
+ characterToggle.setAttribute('aria-pressed',String(showElfArt));
+});
+
 const joystick=document.querySelector('#joystick'),knob=document.querySelector('#knob');
 let joyPointer=null;
 function setJoy(e){const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=r.width*.34,len=Math.hypot(dx,dy),k=Math.min(1,max/Math.max(1,len));move.x=dx/Math.max(1,len)*k;move.y=dy/Math.max(1,len)*k;knob.style.transform='translate('+move.x*max+'px,'+move.y*max+'px)';}
@@ -289,6 +308,7 @@ function animate(){
  camera.position.set(target.x+Math.sin(cameraYaw)*horizontal,target.y+Math.sin(cameraPitch)*cameraDistance,target.z+Math.cos(cameraYaw)*horizontal);
  camera.lookAt(target);
  renderer.render(scene,camera);
+ elfArt.render();
 }
 animate();
 </script>
