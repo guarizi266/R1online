@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#c9ebff">
-<title>R1Online</title>
+<title>Eudora Online — Elfo Branco 3D</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#c9ebff;touch-action:none}
 #game{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -18,11 +18,11 @@
 <body>
 <canvas id="game"></canvas>
 <div id="joystick"><div id="knob"></div></div>
-<button id="characterToggle" type="button" aria-pressed="false">Ver arte</button>
+<button id="characterToggle" type="button" aria-pressed="false">Ver esqueleto</button>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { EudoraAnimationSystem, createProceduralThreeAdapter } from './assets/eas/eudora-animation-system.js';
-import { createElfCanvasArt } from './assets/elfo-branco-canvas.js?v=5e609681';
+import { createWhiteElfBody } from './assets/characters/white-elf/body-3d.js?v=7a023be5';
 
 const canvas=document.querySelector('#game');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
@@ -240,21 +240,25 @@ function updateRig(t,runPhase,locomotionBlend){
 const eas = new EudoraAnimationSystem();
 eas.registerCharacter('player', createProceduralThreeAdapter(rig, context => {
  updateRig(0, context.runPhase, context.locomotionBlend);
+ elfBody.update();
 }), { height: 1.8, capabilities: ['idle','run'] });
 
-// Camada de arte 2D procedural: usa as articulações do rig atual, sem alterar a animação.
-const elfArt = createElfCanvasArt({
- THREE, actor, rig, camera,
+// Corpo 3D modular do Elfo Branco: volumes reais presos aos segmentos do rig.
+const elfBody = createWhiteElfBody({
+ THREE, rig,
+ segments: { upperArmL, lowerArmL, upperArmR, lowerArmR, upperLegL, lowerLegL, upperLegR, lowerLegR },
  joints: { pelvis, chest, shoulderL, shoulderR, hipL, hipR, kneeL, kneeR,
            elbowL, elbowR, handL, handR, footL, footR, head }
 });
 const characterToggle=document.querySelector('#characterToggle');
-let showElfArt=false;
+let showSkeleton=false;
+characterToggle.textContent='Ver esqueleto';
+characterToggle.setAttribute('aria-pressed','false');
 characterToggle.addEventListener('click',()=>{
- showElfArt=!showElfArt;
- elfArt.setVisible(showElfArt);
- characterToggle.textContent=showElfArt?'Ver esqueleto':'Ver arte';
- characterToggle.setAttribute('aria-pressed',String(showElfArt));
+ showSkeleton=!showSkeleton;
+ elfBody.setBodyVisible(!showSkeleton);
+ characterToggle.textContent=showSkeleton?'Ver corpo 3D':'Ver esqueleto';
+ characterToggle.setAttribute('aria-pressed',String(showSkeleton));
 });
 
 const joystick=document.querySelector('#joystick'),knob=document.querySelector('#knob');
