@@ -1,107 +1,106 @@
-// Eudora Online — procedural 2D pixel-art character renderer.
-// Draws articulated volumes from projected 3D rig joints; no reference-image pixels are used.
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const mix=(a,b,t)=>a+(b-a)*t;
-
-function path(ctx,pts){ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);ctx.closePath();}
-function polygon(ctx,pts,fill,stroke='#38252b',line=2){path(ctx,pts);ctx.fillStyle=fill;ctx.fill();ctx.lineJoin='miter';ctx.lineWidth=line;ctx.strokeStyle=stroke;ctx.stroke();}
-function ellipse(ctx,p,rx,ry,fill,stroke='#38252b',line=2,rot=0){ctx.beginPath();ctx.ellipse(p.x,p.y,Math.max(1,rx),Math.max(1,ry),rot,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=line;ctx.strokeStyle=stroke;ctx.stroke();}
-function limb(ctx,a,b,widthA,widthB,kind,depth=0){
+// Eudora Online — articulated Canvas 2D elf renderer.
+// Every body part is drawn from live projected rig joints; no reference pixels or pasted image parts.
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const mid=(a,b)=>({x:(a.x+b.x)*.5,y:(a.y+b.y)*.5});
+const point=(p,x,y)=>({x:p.x+x,y:p.y+y});
+const INK="#38252b", SKIN="#e8d9d8", LIGHT="#fff7ef", MID="#d6c2c5", SHADE="#9b7b83";
+const GREEN="#426b34", GREEN_L="#789653", GREEN_D="#203e25";
+const HAIR="#e8e9e8", HAIR_L="#ffffff", HAIR_D="#9ca5aa";
+function poly(ctx,pts,fill,stroke=INK,lw=2){ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.lineJoin="miter";ctx.stroke();}}
+function ellipse(ctx,p,rx,ry,fill,stroke=INK,lw=2,rot=0){ctx.beginPath();ctx.ellipse(p.x,p.y,Math.max(1,rx),Math.max(1,ry),rot,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke();}}
+function limb(ctx,a,b,w0,w1,kind="skin",highlight=true){
  const dx=b.x-a.x,dy=b.y-a.y,len=Math.max(1,Math.hypot(dx,dy)),nx=-dy/len,ny=dx/len;
- const wa=widthA/2,wb=widthB/2;
- const pts=[{x:a.x+nx*wa,y:a.y+ny*wa},{x:b.x+nx*wb,y:b.y+ny*wb},{x:b.x-nx*wb,y:b.y-ny*wb},{x:a.x-nx*wa,y:a.y-ny*wa}];
- const palette=kind==='cloth'?['#173b20','#416b32','#6f9148']:['#876f75','#d9c9ca','#fff3e9'];
- polygon(ctx,pts,palette[1],'#39272d',Math.max(1.5,widthA*.075));
- // Hard-edged shadow and highlight bands, clipped to the limb volume.
- ctx.save();path(ctx,pts);ctx.clip();
- const grad=ctx.createLinearGradient(a.x+nx*wa,a.y+ny*wa,a.x-nx*wa,a.y-ny*wa);
- grad.addColorStop(0,palette[2]);grad.addColorStop(.34,palette[1]);grad.addColorStop(1,palette[0]);
- ctx.fillStyle=grad;ctx.fillRect(Math.min(a.x,b.x)-widthA,Math.min(a.y,b.y)-widthA,widthA*2+len,widthA*2+len);
- ctx.fillStyle=kind==='cloth'?'#183b20':'#fff7ee';
- path(ctx,[{x:a.x+nx*wa*.66,y:a.y+ny*wa*.66},{x:b.x+nx*wb*.42,y:b.y+ny*wb*.42},{x:b.x+nx*wb*.10,y:b.y+ny*wb*.10},{x:a.x+nx*wa*.18,y:a.y+ny*wa*.18}]);ctx.fill();
- ctx.fillStyle=kind==='cloth'?'#254728':'#aa8e96';
- path(ctx,[{x:a.x-nx*wa*.82,y:a.y-ny*wa*.82},{x:b.x-nx*wb*.82,y:b.y-ny*wb*.82},{x:b.x-nx*wb*.28,y:b.y-ny*wb*.28},{x:a.x-nx*wa*.25,y:a.y-ny*wa*.25}]);ctx.fill();
+ const bulge=Math.min(len*.16,Math.max(w0,w1)*.24);
+ const p1=point(a,nx*w0*.5,ny*w0*.5),p2=point(b,nx*w1*.5,ny*w1*.5);
+ const p3=point(b,-nx*w1*.5,-ny*w1*.5),p4=point(a,-nx*w0*.5,-ny*w0*.5);
+ const fill=kind==="cloth"?GREEN:SKIN;
+ ctx.beginPath();ctx.moveTo(p1.x,p1.y);
+ ctx.quadraticCurveTo(mid(a,b).x+nx*(w0*.52+bulge),mid(a,b).y+ny*(w0*.52+bulge),p2.x,p2.y);
+ ctx.lineTo(p3.x,p3.y);
+ ctx.quadraticCurveTo(mid(a,b).x-nx*(w0*.52+bulge),mid(a,b).y-ny*(w0*.52+bulge),p4.x,p4.y);
+ ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1.4,Math.min(w0,w1)*.09);ctx.stroke();
+ ctx.save();ctx.clip();
+ // Three hard-edged planes: highlight, middle tone, and shadow.
+ poly(ctx,[point(a,nx*w0*.24,ny*w0*.24),point(b,nx*w1*.20,ny*w1*.20),point(b,nx*w1*.02,ny*w1*.02),point(a,nx*w0*.04,ny*w0*.04)],kind==="cloth"?GREEN_L:LIGHT,null);
+ poly(ctx,[point(a,-nx*w0*.43,-ny*w0*.43),point(b,-nx*w1*.43,-ny*w1*.43),point(b,-nx*w1*.18,-ny*w1*.18),point(a,-nx*w0*.18,-ny*w0*.18)],kind==="cloth"?GREEN_D:SHADE,null);
  ctx.restore();
 }
-function band(ctx,pts,color){path(ctx,pts);ctx.fillStyle=color;ctx.fill();}
-function hairLock(ctx,pts,fill='#e8e9e8'){polygon(ctx,pts,fill,'#51444a',1.7);}
-
-export function drawElfCanvas(ctx,points,opts={}){
- const {front=true,scale=1}=opts;
- const P=points;
- const width=Math.max(.5,scale*.01);
- const skin='#e7d9d8',skinLight='#fff5eb',skinMid='#d5c0c4',skinShade='#9c7e86',ink='#39272d';
- const cloth='#365d2d',clothLight='#668447',clothShade='#203e25';
- const hair='#e5e7e7',hairLight='#fffefe',hairShade='#9da5aa';
- // painter ordering: far limbs, torso/shorts, near limbs, head and hair.
- const limbItems=[
-  {a:P.hipR,b:P.kneeR,wa:Math.max(7,width*17),wb:Math.max(5,width*12),k:'skin',z:P.kneeR.z},
-  {a:P.kneeR,b:P.footR,wa:Math.max(6,width*11),wb:Math.max(4,width*7),k:'skin',z:P.footR.z},
-  {a:P.shoulderR,b:P.elbowR,wa:Math.max(7,width*13),wb:Math.max(6,width*10),k:'skin',z:P.elbowR.z},
-  {a:P.elbowR,b:P.handR,wa:Math.max(6,width*10),wb:Math.max(4,width*7),k:'skin',z:P.handR.z},
-  {a:P.hipL,b:P.kneeL,wa:Math.max(7,width*17),wb:Math.max(5,width*12),k:'skin',z:P.kneeL.z},
-  {a:P.kneeL,b:P.footL,wa:Math.max(6,width*11),wb:Math.max(4,width*7),k:'skin',z:P.footL.z},
-  {a:P.shoulderL,b:P.elbowL,wa:Math.max(7,width*13),wb:Math.max(6,width*10),k:'skin',z:P.elbowL.z},
-  {a:P.elbowL,b:P.handL,wa:Math.max(6,width*10),wb:Math.max(4,width*7),k:'skin',z:P.handL.z}
- ].filter(s=>s.a&&s.b).sort((a,b)=>b.z-a.z);
- for(const s of limbItems)limb(ctx,s.a,s.b,s.wa,s.wb,'skin');
- // Hands and feet are separate rounded polygonal volumes.
- for(const key of ['handR','handL'])if(P[key])ellipse(ctx,P[key],width*4.4,width*6.2,skin,ink,1.7);
- for(const key of ['footR','footL'])if(P[key])ellipse(ctx,{x:P[key].x,y:P[key].y+width*2},width*5.5,width*3.1,skin,ink,1.5,-.12);
- // Anatomical torso silhouette: shoulders, waist and pelvis derived from the rig.
- const shL=P.shoulderL,shR=P.shoulderR,hipL=P.hipL,hipR=P.hipR,ch=P.chest,pe=P.pelvis;
- if(shL&&shR&&hipL&&hipR&&ch&&pe){
-  const torso=[{x:shL.x-width*8,y:shL.y+width*1},{x:ch.x+width*8,y:ch.y-width*5},{x:shR.x+width*8,y:shR.y+width*1},{x:hipR.x+width*7,y:hipR.y+width*1},{x:pe.x+width*8,y:pe.y+width*7},{x:hipL.x-width*7,y:hipL.y+width*1},{x:pe.x-width*8,y:pe.y+width*7}];
-  polygon(ctx,torso,skin,ink,width*0.22);
-  // Broad hard-edged planes define chest, abdomen and obliques.
-  band(ctx,[{x:shL.x+width*2,y:shL.y+width*5},{x:ch.x-width*2,y:ch.y+width*1},{x:ch.x-width*1,y:ch.y+width*17},{x:shL.x+width*7,y:shL.y+width*17}],skinLight);
-  band(ctx,[{x:ch.x+width*2,y:ch.y+width*2},{x:shR.x-width*2,y:shR.y+width*5},{x:shR.x-width*7,y:shR.y+width*17},{x:ch.x+width*1,y:ch.y+width*17}],skinMid);
-  band(ctx,[{x:ch.x-width*5,y:ch.y+width*16},{x:ch.x+width*5,y:ch.y+width*16},{x:pe.x+width*5,y:pe.y-width*1},{x:pe.x-width*5,y:pe.y-width*1}],skinShade);
-  for(let i=0;i<3;i++){
-   const y=mix(ch.y+width*19,pe.y-width*4,i/3);
-   band(ctx,[{x:ch.x-width*(8-i),y},{x:ch.x-width*1,y:y+width*4},{x:ch.x-width*2,y:y+width*6},{x:ch.x-width*(10-i),y:y+width*3}],'#f5e9e6');
-   band(ctx,[{x:ch.x+width*(8-i),y},{x:ch.x+width*1,y:y+width*4},{x:ch.x+width*2,y:y+width*6},{x:ch.x+width*(10-i),y:y+width*3}],'#c8afb5');
-  }
-  // Green wrap shorts with a dark waistband and folded triangular panels.
-  const top=pe.y+width*4,bottom=top+width*27;
-  const shorts=[{x:hipL.x-width*7,y:top},{x:hipR.x+width*7,y:top},{x:hipR.x+width*9,y:bottom},{x:pe.x+width*2,y:bottom+width*3},{x:pe.x-width*2,y:bottom+width*3},{x:hipL.x-width*9,y:bottom}];
-  polygon(ctx,shorts,cloth,ink,width*.24);
-  band(ctx,[{x:hipL.x-width*7,y:top},{x:hipR.x+width*7,y:top},{x:hipR.x+width*7,y:top+width*5},{x:hipL.x-width*7,y:top+width*5}],clothShade);
-  band(ctx,[{x:pe.x,y:top+width*5},{x:hipL.x-width*5,y:top+width*10},{x:pe.x-width*2,y:bottom+width*2}],clothLight);
-  band(ctx,[{x:pe.x,y:top+width*5},{x:hipR.x+width*5,y:top+width*10},{x:pe.x+width*2,y:bottom+width*2}],clothShade);
-  band(ctx,[{x:pe.x-width*1,y:top+width*8},{x:pe.x+width*1,y:top+width*8},{x:pe.x+width*7,y:bottom+width*1},{x:pe.x-width*7,y:bottom+width*1}], '#456b35');
+function hairShape(ctx,pts,fill){poly(ctx,pts,fill,INK,1.8);}
+function drawElfCanvas(ctx,P,{front=true,scale=100}={}){
+ if(!P||!P.head||!P.chest)return;
+ const u=clamp(scale,25,500),s=n=>n*u;
+ const shL=P.shoulderL,shR=P.shoulderR,hipL=P.hipL,hipR=P.hipR;
+ const shoulderMid=mid(shL,shR),hipMid=mid(hipL,hipR),ch=P.chest,pe=P.pelvis,h=P.head;
+ const limbs=[
+  {a:hipR,b:P.kneeR,w0:s(.155),w1:s(.105),z:P.kneeR.z,kind:"leg"},
+  {a:P.kneeR,b:P.footR,w0:s(.105),w1:s(.060),z:P.footR.z,kind:"leg"},
+  {a:shR,b:P.elbowR,w0:s(.115),w1:s(.085),z:P.elbowR.z,kind:"arm"},
+  {a:P.elbowR,b:P.handR,w0:s(.085),w1:s(.065),z:P.handR.z,kind:"arm"},
+  {a:hipL,b:P.kneeL,w0:s(.155),w1:s(.105),z:P.kneeL.z,kind:"leg"},
+  {a:P.kneeL,b:P.footL,w0:s(.105),w1:s(.060),z:P.footL.z,kind:"leg"},
+  {a:shL,b:P.elbowL,w0:s(.115),w1:s(.085),z:P.elbowL.z,kind:"arm"},
+  {a:P.elbowL,b:P.handL,w0:s(.085),w1:s(.065),z:P.handL.z,kind:"arm"}
+ ].filter(x=>x.a&&x.b).sort((a,b)=>b.z-a.z);
+ // Back hair hangs behind the shoulders.
+ hairShape(ctx,[point(h,-s(.075),-s(.015)),point(h,-s(.13),s(.12)),point(h,-s(.105),s(.48)),point(h,-s(.035),s(.39)),point(h,s(.02),s(.10))],HAIR_D);
+ hairShape(ctx,[point(h,s(.075),-s(.015)),point(h,s(.13),s(.12)),point(h,s(.105),s(.48)),point(h,s(.035),s(.39)),point(h,-s(.02),s(.10))],HAIR_D);
+ // Draw rear limbs first, sorting by projected depth.
+ for(const item of limbs)limb(ctx,item.a,item.b,item.w0,item.w1);
+ // Feet and hands follow the moving endpoints.
+ for(const key of ["footR","footL"]){const p=P[key];if(p){ellipse(ctx,point(p,0,s(.012)),s(.085),s(.040),SKIN,INK,1.8,-.12);}}
+ for(const key of ["handR","handL"]){const p=P[key];if(p){ellipse(ctx,point(p,0,s(.018)),s(.055),s(.075),SKIN,INK,1.8);}}
+ // Neck, broad shoulders, chest, tapered waist and abdomen.
+ const torsoTop=point(shoulderMid,0,s(.02)),torsoBottom=point(hipMid,0,-s(.015));
+ const torso=[
+  point(shL,-s(.105),s(.025)),point(shoulderMid,-s(.17),-s(.005)),
+  point(shR,s(.105),s(.025)),point(ch,s(.235),s(.10)),
+  point(hipR,s(.125),s(.02)),point(hipMid,s(.105),s(.09)),
+  point(hipL,-s(.125),s(.02)),point(ch,-s(.235),s(.10))
+ ];
+ poly(ctx,torso,SKIN,INK,Math.max(1.8,s(.012)));
+ // Chest planes and separated abdominal muscle shapes.
+ poly(ctx,[point(ch,-s(.225),s(.09)),point(shoulderMid,-s(.025),-s(.015)),point(ch,-s(.012),s(.18)),point(hipMid,-s(.02),-s(.04))],LIGHT,null);
+ poly(ctx,[point(shoulderMid,s(.025),-s(.015)),point(ch,s(.225),s(.09)),point(hipMid,s(.02),-s(.04)),point(ch,s(.012),s(.18))],MID,null);
+ for(let row=0;row<3;row++){
+  const y=mix(ch.y+s(.19),pe.y-s(.07),row/3),w=s(.075-row*.008),hh=s(.045);
+  ellipse(ctx,{x:ch.x-w*.72,y},w*.70,hh*.58,row===0?"#eadcda":"#d9c6c8",null,0);
+  ellipse(ctx,{x:ch.x+w*.72,y},w*.70,hh*.58,row===0?"#d9c6c8":"#c6adb4",null,0);
  }
- // Neck and head.
- if(P.head&&P.chest){
-  const neckTop={x:P.head.x,y:P.head.y+width*10},neckBottom={x:P.chest.x,y:P.chest.y-width*2};
-  limb(ctx,neckBottom,neckTop,width*9,width*7,'skin');
-  const h=P.head,rx=width*10,ry=width*14;
-  // Pointed elf ears change orientation naturally with the projected head direction.
-  const dir=front?1:-1;
-  polygon(ctx,[{x:h.x-dir*rx*.55,y:h.y-width*1},{x:h.x-dir*rx*1.85,y:h.y-width*ry*.32},{x:h.x-dir*rx*.72,y:h.y+width*ry*.20}], '#e9c9c1',ink,width*.18);
-  polygon(ctx,[{x:h.x+dir*rx*.55,y:h.y-width*1},{x:h.x+dir*rx*1.85,y:h.y-width*ry*.32},{x:h.x+dir*rx*.72,y:h.y+width*ry*.20}], '#e9c9c1',ink,width*.18);
-  ellipse(ctx,{x:h.x,y:h.y},rx,ry,skin,ink,width*.24);
-  // Three hard planes on face; facial marks only on front-facing and three-quarter views.
-  band(ctx,[{x:h.x-rx*.82,y:h.y-width*2},{x:h.x-width*1,y:h.y-width*4},{x:h.x-width*2,y:h.y+ry*.78},{x:h.x-rx*.55,y:h.y+ry*.55}],skinLight);
-  band(ctx,[{x:h.x+width*1,y:h.y-width*4},{x:h.x+rx*.82,y:h.y-width*2},{x:h.x+rx*.55,y:h.y+ry*.55},{x:h.x+width*2,y:h.y+ry*.78}],skinMid);
-  if(front){
-   ellipse(ctx,{x:h.x-width*3.5,y:h.y-width*1},width*1.9,width*.75,'#49363a',null,0);
-   ellipse(ctx,{x:h.x+width*3.5,y:h.y-width*1},width*1.9,width*.75,'#49363a',null,0);
-   ellipse(ctx,{x:h.x-width*3.5,y:h.y-width*1},width*.55,width*.55,'#e9f0e8',null,0);
-   ellipse(ctx,{x:h.x+width*3.5,y:h.y-width*1},width*.55,width*.55,'#e9f0e8',null,0);
-   band(ctx,[{x:h.x-width*2,y:h.y+width*5},{x:h.x+width*2,y:h.y+width*5},{x:h.x,y:h.y+width*6}], '#a96f72');
-  }
-  // Long silver hair: rear curtain plus two front locks framing the face.
-  hairLock(ctx,[{x:h.x-rx*.82,y:h.y-width*7},{x:h.x-rx*1.02,y:h.y+ry*.15},{x:h.x-rx*.78,y:h.y+ry*2.25},{x:h.x-rx*.34,y:h.y+ry*1.55},{x:h.x-rx*.42,y:h.y+width*2}],hairShade);
-  hairLock(ctx,[{x:h.x+rx*.82,y:h.y-width*7},{x:h.x+rx*1.02,y:h.y+ry*.15},{x:h.x+rx*.78,y:h.y+ry*2.25},{x:h.x+rx*.34,y:h.y+ry*1.55},{x:h.x+rx*.42,y:h.y+width*2}],hairShade);
-  ellipse(ctx,{x:h.x,y:h.y-ry*.58},rx*1.02,ry*.62,hair,ink,width*.22);
-  band(ctx,[{x:h.x-rx*.72,y:h.y-ry*.63},{x:h.x-width*1,y:h.y-ry*1.03},{x:h.x+rx*.48,y:h.y-ry*.88},{x:h.x+width*1,y:h.y-ry*.35}],hairLight);
-  hairLock(ctx,[{x:h.x-width*1,y:h.y-ry*.95},{x:h.x+rx*.78,y:h.y-ry*.68},{x:h.x+rx*.24,y:h.y-width*1},{x:h.x-width*2,y:h.y-width*2}],hairLight);
-  hairLock(ctx,[{x:h.x-rx*.52,y:h.y-width*1},{x:h.x-rx*.95,y:h.y+ry*.05},{x:h.x-rx*.55,y:h.y+ry*1.9},{x:h.x-rx*.25,y:h.y+ry*1.55}],hair);
-  hairLock(ctx,[{x:h.x+rx*.52,y:h.y-width*1},{x:h.x+rx*.95,y:h.y+ry*.05},{x:h.x+rx*.55,y:h.y+ry*1.9},{x:h.x+rx*.25,y:h.y+ry*1.55}],hair);
-  // Fine angular highlight strokes keep the hair readable at small mobile sizes.
-  ctx.strokeStyle=hairLight;ctx.lineWidth=Math.max(1,width*.55);ctx.beginPath();
-  ctx.moveTo(h.x-width*1,h.y-ry*1.05);ctx.lineTo(h.x-rx*.45,h.y-ry*.5);ctx.lineTo(h.x-rx*.22,h.y+ry*.3);
-  ctx.moveTo(h.x+width*1,h.y-ry*1.05);ctx.lineTo(h.x+rx*.45,h.y-ry*.5);ctx.lineTo(h.x+rx*.22,h.y+ry*.3);ctx.stroke();
+ poly(ctx,[point(ch,-s(.20),s(.20)),point(pe.x-s(.025),pe.y-s(.02)),point(pe.x-s(.10),pe.y-s(.02)),point(ch.x-s(.12),ch.y+s(.29))],SHADE,null);
+ // Neck.
+ limb(ctx,point(ch,0,s(.045)),point(h,0,s(.11)),s(.115),s(.105));
+ // Green wrap shorts, with clear waistband and angular folds.
+ const shortsTop=point(hipMid,0,s(.035)),shortsBottom=point(hipMid,0,s(.30));
+ const shorts=[point(shortsTop,-s(.25),0),point(shortsTop,s(.25),0),point(shortsBottom,s(.29),s(.025)),point(shortsBottom,s(.06),s(.06)),point(shortsBottom,-s(.06),s(.06)),point(shortsBottom,-s(.29),s(.025))];
+ poly(ctx,shorts,GREEN,INK,Math.max(1.8,s(.012)));
+ poly(ctx,[point(shortsTop,-s(.25),0),point(shortsTop,s(.25),0),point(shortsTop,s(.24),s(.065)),point(shortsTop,-s(.24),s(.065))],GREEN_D,INK,1.2);
+ poly(ctx,[point(shortsTop,-s(.04),s(.07)),point(shortsBottom,-s(.19),s(.02)),point(shortsBottom,-s(.04),s(.06))],GREEN_L,null);
+ poly(ctx,[point(shortsTop,s(.04),s(.07)),point(shortsBottom,s(.19),s(.02)),point(shortsBottom,s(.04),s(.06))],GREEN_D,null);
+ // Head and ears, sized in world units rather than arbitrary joint multipliers.
+ const rx=s(.105),ry=s(.135);
+ poly(ctx,[point(h,-rx*.58,-s(.005)),point(h,-s(.255),-s(.075)),point(h,-rx*.70,s(.055))],"#edc9c0",INK,1.6);
+ poly(ctx,[point(h,rx*.58,-s(.005)),point(h,s(.255),-s(.075)),point(h,rx*.70,s(.055))],"#edc9c0",INK,1.6);
+ ellipse(ctx,h,rx,ry,SKIN,INK,Math.max(1.8,s(.012)));
+ poly(ctx,[point(h,-rx*.88,-s(.015)),point(h,-s(.012),-s(.055)),point(h,-s(.018),s(.12)),point(h,-rx*.62,s(.105))],LIGHT,null);
+ poly(ctx,[point(h,s(.01),-s(.055)),point(h,rx*.88,-s(.015)),point(h,rx*.62,s(.105)),point(h,s(.018),s(.12))],MID,null);
+ if(front){
+  // Brows, eyes, nose and mouth are deliberately graphic, not photographic.
+  poly(ctx,[point(h,-s(.075),-s(.005)),point(h,-s(.018),s(.005)),point(h,-s(.025),s(.018)),point(h,-s(.078),s(.012))],"#49363a",null);
+  poly(ctx,[point(h,s(.018),s(.005)),point(h,s(.075),-s(.005)),point(h,s(.078),s(.012)),point(h,s(.025),s(.018))],"#49363a",null);
+  ellipse(ctx,point(h,-s(.047),s(.006)),s(.009),s(.009),"#f3eee8",null,0);
+  ellipse(ctx,point(h,s(.047),s(.006)),s(.009),s(.009),"#f3eee8",null,0);
+  poly(ctx,[point(h,-s(.008),s(.025)),point(h,s(.008),s(.025)),point(h,0,s(.050))],"#b98d8d",null);
+  poly(ctx,[point(h,-s(.030),s(.080)),point(h,0,s(.086)),point(h,s(.030),s(.080))],"#9e666e",null);
  }
+ // Silver crown, fringe and two long front locks; hard planes give pixel-art facets.
+ ellipse(ctx,point(h,0,-s(.075)),s(.125),s(.095),HAIR,INK,Math.max(1.5,s(.01)));
+ poly(ctx,[point(h,-s(.115),-s(.075)),point(h,-s(.035),-s(.19)),point(h,s(.025),-s(.18)),point(h,s(.11),-s(.08)),point(h,s(.04),-s(.025)),point(h,-s(.02),-s(.085))],HAIR_L,INK,1.5);
+ poly(ctx,[point(h,-s(.09),-s(.11)),point(h,-s(.025),-s(.17)),point(h,s(.005),-s(.045)),point(h,-s(.045),-s(.015))],HAIR_D,null);
+ hairShape(ctx,[point(h,-s(.10),-s(.03)),point(h,-s(.12),s(.10)),point(h,-s(.09),s(.48)),point(h,-s(.045),s(.39)),point(h,-s(.035),s(.08))],HAIR);
+ hairShape(ctx,[point(h,s(.10),-s(.03)),point(h,s(.12),s(.10)),point(h,s(.09),s(.48)),point(h,s(.045),s(.39)),point(h,s(.035),s(.08))],HAIR);
+ poly(ctx,[point(h,-s(.075),s(.12)),point(h,-s(.045),s(.42)),point(h,-s(.06),s(.34))],HAIR_L,null);
+ poly(ctx,[point(h,s(.075),s(.12)),point(h,s(.045),s(.42)),point(h,s(.06),s(.34))],HAIR_L,null);
+ // Tie at the back of the hair.
+ ellipse(ctx,point(h,0,s(.20)),s(.095),s(.025),"#69552e",INK,1.2);
 }
+function mix(a,b,t){return a+(b-a)*t;}
