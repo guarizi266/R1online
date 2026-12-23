@@ -27,3 +27,11 @@ A cabeça ainda é uma forma básica. Rosto, orelhas, cabelo, mãos detalhadas, 
 - Seis volumes abdominais sutis e volumes laterais para a transição do abdômen.
 - Os detalhes são reposicionados a partir das juntas do rig a cada atualização; não usam imagens 2D.
 - Esta ainda é uma anatomia modular por volumes, não uma malha contínua nem um `SkinnedMesh`.
+
+
+## Anatomia dos braços
+
+- Deltoides volumétricos alinhados entre ombros e cotovelos a cada atualização do rig.
+- Massas 3D sutis para bíceps e tríceps nos braços superiores.
+- Volumes longitudinais para os grupos musculares dos antebraços.
+- Os músculos dos braços são filhos dos segmentos IK, portanto acompanham as animações existentes sem alterar o controlador.
