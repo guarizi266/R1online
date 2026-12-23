@@ -35,3 +35,13 @@ A cabeça ainda é uma forma básica. Rosto, orelhas, cabelo, mãos detalhadas, 
 - Massas 3D sutis para bíceps e tríceps nos braços superiores.
 - Volumes longitudinais para os grupos musculares dos antebraços.
 - Os músculos dos braços são filhos dos segmentos IK, portanto acompanham as animações existentes sem alterar o controlador.
+
+
+## Anatomia das pernas
+
+- Volumes 3D discretos para quadríceps e músculos posteriores das duas coxas.
+- Volumes para a parte posterior e lateral das panturrilhas.
+- Patelas volumétricas acompanham a posição e a orientação dos joelhos do rig.
+- Os músculos são filhos dos segmentos IK correspondentes; as patelas seguem as juntas atualizadas a cada quadro.
+- Nenhuma animação, velocidade, câmera, joystick ou terreno foi alterado.
+- A anatomia continua modular, formada por volumes 3D independentes; a união em uma malha contínua e o skinning serão etapas posteriores.
