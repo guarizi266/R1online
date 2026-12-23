@@ -40,7 +40,7 @@ function drawElfCanvas(ctx,P,{front=true,scale=100}={}){
   {a:P.kneeL,b:P.footL,w0:s(.105),w1:s(.060),z:P.footL.z,kind:"leg"},
   {a:shL,b:P.elbowL,w0:s(.115),w1:s(.085),z:P.elbowL.z,kind:"arm"},
   {a:P.elbowL,b:P.handL,w0:s(.085),w1:s(.065),z:P.handL.z,kind:"arm"}
- ].filter(x=>x.a&&x.b).sort((a,b)=>b.z-a.z);
+ ].filter(x=>x.a&&x.b).sort((a,b)=>a.z-b.z);
  // Back hair hangs behind the shoulders.
  hairShape(ctx,[point(h,-s(.075),-s(.015)),point(h,-s(.13),s(.12)),point(h,-s(.105),s(.48)),point(h,-s(.035),s(.39)),point(h,s(.02),s(.10))],HAIR_D);
  hairShape(ctx,[point(h,s(.075),-s(.015)),point(h,s(.13),s(.12)),point(h,s(.105),s(.48)),point(h,s(.035),s(.39)),point(h,-s(.02),s(.10))],HAIR_D);
