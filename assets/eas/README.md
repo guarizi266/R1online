@@ -41,3 +41,10 @@ The current stick-character rig is procedural and does not yet have a skinned ch
 - Keep character-specific proportions in profiles/adapters, not in duplicated animation code.
 - Keep visual assets separate from locomotion logic.
 - Validate each new rig before it is used in gameplay.
+
+## Procedural 2D elf appearance
+
+- `elf-canvas-art.js` draws a stylized elf directly with Canvas 2D paths and hard-edged color planes; it does not paste or sample pixels from the reference images.
+- The drawing is driven by the projected positions of the live procedural 3D rig joints, so arms and legs follow the same idle/run IK pose.
+- The top-right **Ver arte do personagem / Ver esqueleto 3D** control switches between the Canvas 2D appearance and the original 3D skeleton for comparison.
+- The current pass includes pale skin with ink outlines, angular light/shadow planes, long silver hair, pointed ears and green shorts. Facial detail is simplified and the 2D silhouette is a first procedural approximation, not a hand-painted sprite sheet.
