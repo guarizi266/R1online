@@ -133,7 +133,7 @@ export function createElfCanvasArt({ THREE, actor, rig, camera, joints }) {
     ctx.beginPath();ctx.moveTo(mid.x-w*.49,mid.y+H*.015);ctx.quadraticCurveTo(mid.x,mid.y+H*.065,mid.x+w*.49,mid.y+H*.012);ctx.stroke();
     ctx.strokeStyle='#1e3326';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(mid.x,mid.y+H*.04);ctx.lineTo(mid.x+H*.015,hemY);ctx.stroke();
   }
-  function drawHairBack(headP, shoulderMid, H, headW, frontFacing) {
+  function drawHairBack(headP, shoulderMid, H, headW, backFacing) {
     const top=headP.y-H*.075, bottom=shoulderMid.y+H*.12;
     const cx=headP.x;
     ctx.beginPath();
@@ -158,14 +158,14 @@ export function createElfCanvasArt({ THREE, actor, rig, camera, joints }) {
       ctx.beginPath();ctx.moveTo(cx+i*headW*.11,headP.y+H*.015);ctx.quadraticCurveTo(cx+i*headW*.10,bottom-H*.10,cx+i*headW*.08,bottom-H*.025);ctx.stroke();
     }
     // Amarração castanha visível atrás da cabeça.
-    if(!frontFacing){
+    if(backFacing){
       ctx.strokeStyle='#76552d';ctx.lineWidth=Math.max(2,H*.018);
       ctx.beginPath();ctx.moveTo(cx-headW*.23,headP.y+H*.065);ctx.lineTo(cx+headW*.23,headP.y+H*.065);ctx.stroke();
       ctx.strokeStyle='#b38a48';ctx.lineWidth=Math.max(1,H*.006);
       ctx.beginPath();ctx.moveTo(cx-headW*.19,headP.y+H*.055);ctx.lineTo(cx+headW*.19,headP.y+H*.055);ctx.stroke();
     }
   }
-  function drawHead(headP, shoulderMid, H, shoulderWidth, frontFacing) {
+  function drawHead(headP, shoulderMid, H, shoulderWidth, frontFacing, sideFacing) {
     const headW=Math.max(H*.045,shoulderWidth*.43), headH=H*.082;
     const faceY=headP.y-H*.008;
     // Orelhas pontudas, desenhadas em ambos os lados da cabeça.
@@ -191,22 +191,31 @@ export function createElfCanvasArt({ THREE, actor, rig, camera, joints }) {
       {x:headP.x+headW*.37,y:earY+H*.025}
     ],'#f4d1c7','#f4d1c7',.4);
     // Face afilada; quando visto por trás, o cabelo cobre a face.
-    if(frontFacing){
+    if(frontFacing || sideFacing){
+      const faceScale=sideFacing?.62:1;
       ctx.beginPath();
       ctx.moveTo(headP.x,faceY-headH*.52);
-      ctx.quadraticCurveTo(headP.x+headW*.54,faceY-headH*.36,headP.x+headW*.39,faceY+headH*.20);
+      ctx.quadraticCurveTo(headP.x+headW*.54*faceScale,faceY-headH*.36,headP.x+headW*.39*faceScale,faceY+headH*.20);
       ctx.lineTo(headP.x,faceY+headH*.56);
-      ctx.lineTo(headP.x-headW*.39,faceY+headH*.20);
-      ctx.quadraticCurveTo(headP.x-headW*.54,faceY-headH*.36,headP.x,faceY-headH*.52);
+      ctx.lineTo(headP.x-headW*.39*faceScale,faceY+headH*.20);
+      ctx.quadraticCurveTo(headP.x-headW*.54*faceScale,faceY-headH*.36,headP.x,faceY-headH*.52);
       ctx.closePath();ctx.fillStyle='#f0d7d3';ctx.fill();ctx.strokeStyle='#49343a';ctx.lineWidth=2.2;ctx.stroke();
       outlinedShape([
         {x:headP.x-headW*.36,y:faceY-headH*.10},{x:headP.x-headW*.04,y:faceY-headH*.02},
         {x:headP.x-headW*.08,y:faceY+headH*.24},{x:headP.x-headW*.28,y:faceY+headH*.15}
       ],'#c99e9e','#c99e9e',.4);
       ctx.strokeStyle='#60414a';ctx.lineWidth=Math.max(1.2,H*.008);
-      ctx.beginPath();ctx.moveTo(headP.x-headW*.23,faceY-H*.002);ctx.lineTo(headP.x-headW*.04,faceY+H*.002);
-      ctx.moveTo(headP.x+headW*.04,faceY+H*.002);ctx.lineTo(headP.x+headW*.23,faceY-H*.002);ctx.stroke();
-      ctx.fillStyle='#4a343a';ctx.beginPath();ctx.ellipse(headP.x-headW*.13,faceY+H*.004,headW*.035,H*.006,0,0,Math.PI*2);ctx.ellipse(headP.x+headW*.13,faceY+H*.004,headW*.035,H*.006,0,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();if(frontFacing){
+        ctx.moveTo(headP.x-headW*.23,faceY-H*.002);ctx.lineTo(headP.x-headW*.04,faceY+H*.002);
+        ctx.moveTo(headP.x+headW*.04,faceY+H*.002);ctx.lineTo(headP.x+headW*.23,faceY-H*.002);
+      } else {
+        ctx.moveTo(headP.x+headW*.03,faceY-H*.002);ctx.lineTo(headP.x+headW*.20,faceY-H*.006);
+      }
+      ctx.stroke();
+      ctx.fillStyle='#4a343a';ctx.beginPath();
+      if(frontFacing){ctx.ellipse(headP.x-headW*.13,faceY+H*.004,headW*.035,H*.006,0,0,Math.PI*2);ctx.ellipse(headP.x+headW*.13,faceY+H*.004,headW*.035,H*.006,0,0,Math.PI*2);}
+      else ctx.ellipse(headP.x+headW*.13,faceY+H*.004,headW*.035,H*.006,0,0,Math.PI*2);
+      ctx.fill();
       ctx.strokeStyle='#a56f76';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(headP.x,faceY+H*.012);ctx.lineTo(headP.x-H*.003,faceY+H*.028);ctx.lineTo(headP.x+H*.006,faceY+H*.03);ctx.stroke();
       ctx.beginPath();ctx.moveTo(headP.x-headW*.07,faceY+H*.042);ctx.quadraticCurveTo(headP.x,faceY+H*.05,headP.x+headW*.07,faceY+H*.042);ctx.stroke();
     } else {
@@ -256,10 +265,12 @@ export function createElfCanvasArt({ THREE, actor, rig, camera, joints }) {
     const viewToCamera=new THREE.Vector3().subVectors(camera.position,actor.getWorldPosition(new THREE.Vector3())).normalize();
     const actorFront=new THREE.Vector3(0,0,-1).applyQuaternion(actor.getWorldQuaternion(Q)).normalize();
     const frontDot=actorFront.dot(viewToCamera);
-    const frontFacing=frontDot>.12;
+    const frontFacing=frontDot>.25;
+    const sideFacing=frontDot>=-.25 && frontDot<=.25;
+    const backFacing=frontDot<-.25;
 
     // Cabelos posteriores ficam atrás dos membros e do tronco.
-    drawHairBack(p.head,shoulderMid,H,headW,frontFacing);
+    drawHairBack(p.head,shoulderMid,H,headW,backFacing);
 
     // Partes móveis ordenadas pela profundidade da câmera: primeiro as mais distantes.
     const limbItems=[
@@ -282,7 +293,7 @@ export function createElfCanvasArt({ THREE, actor, rig, camera, joints }) {
 
     drawTorso(p.shoulderL,p.shoulderR,p.hipL,p.hipR,H);
     drawShorts(p.hipL,p.hipR,p.kneeL,p.kneeR,H);
-    drawHead(p.head,shoulderMid,H,shoulderWidth,frontFacing);
+    drawHead(p.head,shoulderMid,H,shoulderWidth,frontFacing,sideFacing);
   }
 
   function setVisible(visible) {
