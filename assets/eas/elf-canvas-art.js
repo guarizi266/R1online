@@ -29,7 +29,7 @@ function hairLock(ctx,pts,fill='#e8e9e8'){polygon(ctx,pts,fill,'#51444a',1.7);}
 export function drawElfCanvas(ctx,points,opts={}){
  const {front=true,scale=1}=opts;
  const P=points;
- const width=Math.max(2,scale);
+ const width=Math.max(.5,scale*.01);
  const skin='#e7d9d8',skinLight='#fff5eb',skinMid='#d5c0c4',skinShade='#9c7e86',ink='#39272d';
  const cloth='#365d2d',clothLight='#668447',clothShade='#203e25';
  const hair='#e5e7e7',hairLight='#fffefe',hairShade='#9da5aa';
