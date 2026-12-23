@@ -19,3 +19,11 @@ As malhas dos membros são filhas dos grupos de segmento já posicionados pelo I
 Este é um corpo 3D modular, formado por malhas reais com volume; ainda não é uma única malha contínua nem um `THREE.SkinnedMesh` com pesos de influência. As junções e deformações serão refinadas nas próximas etapas, depois de validar proporções e acompanhamento do movimento.
 
 A cabeça ainda é uma forma básica. Rosto, orelhas, cabelo, mãos detalhadas, pés e shorts serão construídos em etapas posteriores.
+
+
+## Refinamento anatômico do tronco
+
+- Volumes 3D discretos para os peitorais, acompanhando a inclinação do tórax.
+- Seis volumes abdominais sutis e volumes laterais para a transição do abdômen.
+- Os detalhes são reposicionados a partir das juntas do rig a cada atualização; não usam imagens 2D.
+- Esta ainda é uma anatomia modular por volumes, não uma malha contínua nem um `SkinnedMesh`.
