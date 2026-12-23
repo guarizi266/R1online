@@ -95,6 +95,25 @@ export function createWhiteElfBody({ THREE, rig, segments, joints }) {
   rig.add(torso);
   mark(torso, 'elfBodyPart');
 
+
+  // Anatomia superficial do tronco: volumes discretos integrados à silhueta.
+  // A frente do personagem é calculada a partir da inclinação atual do tórax,
+  // para que os detalhes acompanhem a inclinação durante a corrida.
+  const pectoralL = addJoint(rig, 0.112, 0.071, 0.036, skinLight);
+  const pectoralR = addJoint(rig, 0.112, 0.071, 0.036, skinLight);
+  const abdominal = [];
+  for (let row = 0; row < 3; row++) {
+    for (const side of [-1, 1]) {
+      abdominal.push({
+        side,
+        t: 0.43 + row * 0.075,
+        mesh: addJoint(rig, 0.043, 0.045, 0.018, skin)
+      });
+    }
+  }
+  const obliqueL = addJoint(rig, 0.043, 0.105, 0.026, skin);
+  const obliqueR = addJoint(rig, 0.043, 0.105, 0.026, skin);
+
   // Volumes independentes ligados aos segmentos do rig já animado.
   addLimb(segments.upperArmL, 0.061);
   addLimb(segments.lowerArmL, 0.047, skinLight);
@@ -152,7 +171,34 @@ export function createWhiteElfBody({ THREE, rig, segments, joints }) {
     footL.position.copy(joints.footL.position);
     footR.position.copy(joints.footR.position);
 
+
     const chest = joints.chest.position;
+    const torsoAxis = chest.clone().sub(p);
+    const front = new THREE.Vector3(0, -Math.sin(Math.atan2(dz, dy)), Math.cos(Math.atan2(dz, dy)));
+    const widthAxis = new THREE.Vector3(1, 0, 0);
+    const pointOnTorso = (t, side = 0, frontOffset = 0) => {
+      return p.clone()
+        .add(torsoAxis.clone().multiplyScalar(t))
+        .add(widthAxis.clone().multiplyScalar(side))
+        .add(front.clone().multiplyScalar(frontOffset));
+    };
+
+    // Peitorais acompanham a parte superior do tórax, sem formar bolas soltas.
+    pectoralL.position.copy(pointOnTorso(0.80, -0.105, 0.112));
+    pectoralR.position.copy(pointOnTorso(0.80, 0.105, 0.112));
+    pectoralL.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), torsoAxis.clone().normalize());
+    pectoralR.quaternion.copy(pectoralL.quaternion);
+
+    // Seis volumes abdominais baixos e sutis, posicionados sobre a linha frontal.
+    for (const item of abdominal) {
+      item.mesh.position.copy(pointOnTorso(item.t, item.side * 0.044, 0.118));
+      item.mesh.quaternion.copy(pectoralL.quaternion);
+    }
+    obliqueL.position.copy(pointOnTorso(0.54, -0.128, 0.082));
+    obliqueR.position.copy(pointOnTorso(0.54, 0.128, 0.082));
+    obliqueL.quaternion.copy(pectoralL.quaternion);
+    obliqueR.quaternion.copy(pectoralL.quaternion);
+
     const leftShoulder = joints.shoulderL.position;
     const rightShoulder = joints.shoulderR.position;
 
