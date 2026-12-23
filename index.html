@@ -16,14 +16,23 @@
 </style>
 </head>
 <body>
-<canvas id="game"></canvas>\n<canvas id="artCanvas" aria-label="Visualização 2D do personagem"></canvas>\n<button id="visualToggle" type="button">Ver arte do personagem</button>
+<canvas id="game"></canvas>
+<canvas id="artCanvas" aria-label="Visualização 2D do personagem"></canvas>
+<button id="visualToggle" type="button">Ver arte do personagem</button>
 <div id="joystick"><div id="knob"></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { EudoraAnimationSystem, createProceduralThreeAdapter } from './assets/eas/eudora-animation-system.js';
 import { drawElfCanvas } from './assets/eas/elf-canvas-art.js';
 
-const canvas=document.querySelector('#game');\nconst artCanvas=document.querySelector('#artCanvas');\nconst artCtx=artCanvas.getContext('2d');\nconst visualToggle=document.querySelector('#visualToggle');\nlet showCharacterArt=false;\nfunction resizeArtCanvas(){const dpr=Math.min(devicePixelRatio||1,2);artCanvas.width=Math.round(innerWidth*dpr);artCanvas.height=Math.round(innerHeight*dpr);artCtx.setTransform(dpr,0,0,dpr,0,0);}\nresizeArtCanvas();\nvisualToggle.addEventListener('click',()=>{showCharacterArt=!showCharacterArt;rig.visible=!showCharacterArt;artCanvas.style.display=showCharacterArt?'block':'none';visualToggle.textContent=showCharacterArt?'Ver esqueleto 3D':'Ver arte do personagem';});
+const canvas=document.querySelector('#game');
+const artCanvas=document.querySelector('#artCanvas');
+const artCtx=artCanvas.getContext('2d');
+const visualToggle=document.querySelector('#visualToggle');
+let showCharacterArt=false;
+function resizeArtCanvas(){const dpr=Math.min(devicePixelRatio||1,2);artCanvas.width=Math.round(innerWidth*dpr);artCanvas.height=Math.round(innerHeight*dpr);artCtx.setTransform(dpr,0,0,dpr,0,0);}
+resizeArtCanvas();
+visualToggle.addEventListener('click',()=>{showCharacterArt=!showCharacterArt;rig.visible=!showCharacterArt;artCanvas.style.display=showCharacterArt?'block':'none';visualToggle.textContent=showCharacterArt?'Ver esqueleto 3D':'Ver arte do personagem';});
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.setSize(innerWidth,innerHeight);
