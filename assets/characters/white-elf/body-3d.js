@@ -142,6 +142,24 @@ export function createWhiteElfBody({ THREE, rig, segments, joints }) {
   addLimb(segments.upperLegR, 0.087);
   addLimb(segments.lowerLegR, 0.061, skinLight);
 
+  // Anatomia das pernas: volumes musculares discretos presos aos segmentos
+  // do IK. O eixo Y local acompanha o comprimento de cada membro.
+  function addLegMuscle(segment, sx, sy, sz, xOffset, zOffset, material = skinLight) {
+    const muscle = addJoint(segment, sx, sy, sz, material);
+    muscle.position.set(xOffset, 0, zOffset);
+    return muscle;
+  }
+  // Coxas: quadríceps na frente e posteriores atrás.
+  const quadricepsL = addLegMuscle(segments.upperLegL, 0.050, 0.315, 0.030, 0, 0.031);
+  const hamstringsL = addLegMuscle(segments.upperLegL, 0.046, 0.300, 0.027, 0, -0.027, skin);
+  const quadricepsR = addLegMuscle(segments.upperLegR, 0.050, 0.315, 0.030, 0, 0.031);
+  const hamstringsR = addLegMuscle(segments.upperLegR, 0.046, 0.300, 0.027, 0, -0.027, skin);
+  // Panturrilhas: gastrocnêmio posterior e volumes laterais suaves.
+  const calfBackL = addLegMuscle(segments.lowerLegL, 0.043, 0.285, 0.031, 0, -0.018, skinLight);
+  const calfSideL = addLegMuscle(segments.lowerLegL, 0.025, 0.245, 0.027, 0.027, -0.002, skin);
+  const calfBackR = addLegMuscle(segments.lowerLegR, 0.043, 0.285, 0.031, 0, -0.018, skinLight);
+  const calfSideR = addLegMuscle(segments.lowerLegR, 0.025, 0.245, 0.027, -0.027, -0.002, skin);
+
   // Ombros, cotovelos, quadris, joelhos, mãos e pés fecham as articulações.
   const shoulderL = addJoint(rig, 0.078, 0.080, 0.073);
 
@@ -154,6 +172,8 @@ export function createWhiteElfBody({ THREE, rig, segments, joints }) {
   const hipR = addJoint(rig, 0.087, 0.105, 0.080);
   const kneeL = addJoint(rig, 0.060, 0.064, 0.060, skinLight);
   const kneeR = addJoint(rig, 0.060, 0.064, 0.060, skinLight);
+  const kneecapL = addJoint(rig, 0.045, 0.052, 0.025, skinLight);
+  const kneecapR = addJoint(rig, 0.045, 0.052, 0.025, skinLight);
   const handL = addJoint(rig, 0.047, 0.067, 0.030);
   const handR = addJoint(rig, 0.047, 0.067, 0.030);
   const footL = addJoint(rig, 0.050, 0.045, 0.095);
@@ -195,6 +215,13 @@ export function createWhiteElfBody({ THREE, rig, segments, joints }) {
     hipR.position.copy(joints.hipR.position);
     kneeL.position.copy(joints.kneeL.position);
     kneeR.position.copy(joints.kneeR.position);
+    // Patelas acompanham a junta do joelho e ficam discretamente à frente.
+    kneecapL.position.copy(joints.kneeL.position).add(new THREE.Vector3(0, 0, 0.046));
+    kneecapR.position.copy(joints.kneeR.position).add(new THREE.Vector3(0, 0, 0.046));
+    const legAxisL = joints.kneeL.position.clone().sub(joints.hipL.position).normalize();
+    const legAxisR = joints.kneeR.position.clone().sub(joints.hipR.position).normalize();
+    kneecapL.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), legAxisL);
+    kneecapR.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), legAxisR);
     handL.position.copy(joints.handL.position);
     handR.position.copy(joints.handR.position);
     footL.position.copy(joints.footL.position);
