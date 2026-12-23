@@ -34,13 +34,18 @@ export function createWhiteElfBody({ THREE, rig, segments, joints }) {
   });
 
   function taperedLimb(radius, material = skin) {
+    // Perfil anatômico mais cheio e arredondado: ombro/coxa mais largos,
+    // estreitamento gradual nos cotovelos, punhos, joelhos e tornozelos.
     const profile = [
-      new THREE.Vector2(radius * 0.58, -0.50),
-      new THREE.Vector2(radius * 0.82, -0.39),
-      new THREE.Vector2(radius, -0.12),
-      new THREE.Vector2(radius * 0.94, 0.13),
-      new THREE.Vector2(radius * 0.78, 0.38),
-      new THREE.Vector2(radius * 0.55, 0.50)
+      new THREE.Vector2(radius * 0.34, -0.50),
+      new THREE.Vector2(radius * 0.62, -0.47),
+      new THREE.Vector2(radius * 0.88, -0.37),
+      new THREE.Vector2(radius, -0.20),
+      new THREE.Vector2(radius * 0.96, -0.02),
+      new THREE.Vector2(radius * 0.88, 0.17),
+      new THREE.Vector2(radius * 0.72, 0.34),
+      new THREE.Vector2(radius * 0.48, 0.46),
+      new THREE.Vector2(radius * 0.28, 0.50)
     ];
     const geometry = new THREE.LatheGeometry(profile, 16);
     geometry.computeVertexNormals();
@@ -115,6 +120,12 @@ export function createWhiteElfBody({ THREE, rig, segments, joints }) {
   const footL = addJoint(rig, 0.050, 0.045, 0.095);
   const footR = addJoint(rig, 0.050, 0.045, 0.095);
 
+  // Cintura escapular: volumes contínuos para preencher a transição entre
+  // tórax, clavículas, base do pescoço e ombros.
+  const upperChest = addJoint(rig, 0.285, 0.135, 0.145);
+  const clavicleL = addJoint(rig, 0.155, 0.034, 0.038, skinLight);
+  const clavicleR = addJoint(rig, 0.155, 0.034, 0.038, skinLight);
+  const neckBase = addJoint(rig, 0.095, 0.075, 0.085);
   // Pescoço e cabeça tridimensionais simples, sem detalhes faciais nesta etapa.
   const neck = addJoint(rig, 0.060, 0.095, 0.058);
   const head = addJoint(joints.head, 0.112, 0.158, 0.105, skinLight);
@@ -141,11 +152,26 @@ export function createWhiteElfBody({ THREE, rig, segments, joints }) {
     footL.position.copy(joints.footL.position);
     footR.position.copy(joints.footR.position);
 
-    neck.position.set(
-      joints.chest.position.x,
-      joints.chest.position.y + 0.105,
-      joints.chest.position.z
-    );
+    const chest = joints.chest.position;
+    const leftShoulder = joints.shoulderL.position;
+    const rightShoulder = joints.shoulderR.position;
+
+    upperChest.position.set(chest.x, chest.y + 0.015, chest.z);
+    neckBase.position.set(chest.x, chest.y + 0.105, chest.z);
+    neck.position.set(chest.x, chest.y + 0.145, chest.z);
+
+    // As clavículas seguem a posição real dos ombros e ligam cada ombro
+    // ao centro do tórax. O eixo longo da elipse aponta para a lateral.
+    const center = new THREE.Vector3(chest.x, chest.y + 0.045, chest.z);
+    function placeClavicle(mesh, shoulder) {
+      const end = new THREE.Vector3(shoulder.x * 0.90, shoulder.y + 0.015, shoulder.z);
+      const direction = end.clone().sub(center);
+      mesh.position.copy(center).add(end).multiplyScalar(0.5);
+      mesh.scale.set(Math.max(0.09, direction.length() * 0.62), 0.034, 0.038);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), direction.normalize());
+    }
+    placeClavicle(clavicleL, leftShoulder);
+    placeClavicle(clavicleR, rightShoulder);
   }
 
   function setBodyVisible(visible) {
