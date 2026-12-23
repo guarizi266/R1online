@@ -26,7 +26,7 @@ function limb(ctx,a,b,w0,w1,kind="skin",highlight=true){
  ctx.restore();
 }
 function hairShape(ctx,pts,fill){poly(ctx,pts,fill,INK,1.8);}
-function drawElfCanvas(ctx,P,{front=true,scale=100}={}){
+export function drawElfCanvas(ctx,P,{front=true,scale=100}={}){
  if(!P||!P.head||!P.chest)return;
  const u=clamp(scale,25,500),s=n=>n*u;
  const shL=P.shoulderL,shR=P.shoulderR,hipL=P.hipL,hipR=P.hipR;
