@@ -255,6 +255,15 @@ addEventListener('pointerup',endCamera);addEventListener('pointercancel',endCame
 addEventListener('wheel',e=>{cameraDistance=THREE.MathUtils.clamp(cameraDistance+e.deltaY*.014,3,36);},{passive:true});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));resizeArtCanvas();});
 
+function drawCharacterArt(){
+ const w=innerWidth,h=innerHeight;artCtx.clearRect(0,0,w,h);
+ camera.updateMatrixWorld(true);actor.updateMatrixWorld(true);
+ const project=obj=>{const q=obj.getWorldPosition(new THREE.Vector3()).project(camera);return {x:(q.x*.5+.5)*w,y:(-q.y*.5+.5)*h,z:q.z};};
+ const points={pelvis:project(pelvis),chest:project(chest),head:project(head),shoulderL:project(shoulderL),shoulderR:project(shoulderR),hipL:project(hipL),hipR:project(hipR),kneeL:project(kneeL),kneeR:project(kneeR),elbowL:project(elbowL),elbowR:project(elbowR),handL:project(handL),handR:project(handR),footL:project(footL),footR:project(footR)};
+ const scale=h/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*Math.max(1,cameraDistance));
+ const front=Math.cos(actor.rotation.y-cameraYaw)<0;
+ drawElfCanvas(artCtx,points,{front,scale});
+}
 function animate(){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
@@ -290,6 +299,7 @@ function animate(){
  camera.position.set(target.x+Math.sin(cameraYaw)*horizontal,target.y+Math.sin(cameraPitch)*cameraDistance,target.z+Math.cos(cameraYaw)*horizontal);
  camera.lookAt(target);
  renderer.render(scene,camera);
+ if(showCharacterArt)drawCharacterArt();
 }
 animate();
 </script>
