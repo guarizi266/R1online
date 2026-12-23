@@ -126,7 +126,7 @@ export function createWhiteElfBody({ THREE, rig, segments, joints }) {
     const dy = Math.max(0.001, c.y - p.y);
     const dz = c.z - p.z;
     torso.scale.set(1, Math.sqrt(dy * dy + dz * dz), 0.72);
-    torso.rotation.x = -Math.atan2(dz, dy);
+    torso.rotation.x = Math.atan2(dz, dy);
 
     shoulderL.position.copy(joints.shoulderL.position);
     shoulderR.position.copy(joints.shoulderR.position);
