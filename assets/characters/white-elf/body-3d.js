@@ -118,7 +118,24 @@ export function createWhiteElfBody({ THREE, rig, segments, joints }) {
   addLimb(segments.upperArmL, 0.061);
   addLimb(segments.lowerArmL, 0.047, skinLight);
   addLimb(segments.upperArmR, 0.061);
+
   addLimb(segments.lowerArmR, 0.047, skinLight);
+
+  // Anatomia dos braços: massas musculares suaves, presas aos próprios
+  // segmentos para acompanhar o IK sem criar animações independentes.
+  function addArmMuscle(segment, sx, sy, sz, zOffset, material = skinLight) {
+    const muscle = addJoint(segment, sx, sy, sz, material);
+    muscle.position.set(0, 0, zOffset);
+    return muscle;
+  }
+  const bicepsL = addArmMuscle(segments.upperArmL, 0.038, 0.285, 0.027, 0.026);
+  const tricepsL = addArmMuscle(segments.upperArmL, 0.036, 0.290, 0.026, -0.024, skin);
+  const bicepsR = addArmMuscle(segments.upperArmR, 0.038, 0.285, 0.027, 0.026);
+  const tricepsR = addArmMuscle(segments.upperArmR, 0.036, 0.290, 0.026, -0.024, skin);
+  const forearmFlexL = addArmMuscle(segments.lowerArmL, 0.031, 0.300, 0.025, 0.019);
+  const forearmExtL = addArmMuscle(segments.lowerArmL, 0.030, 0.285, 0.024, -0.018, skin);
+  const forearmFlexR = addArmMuscle(segments.lowerArmR, 0.031, 0.300, 0.025, 0.019);
+  const forearmExtR = addArmMuscle(segments.lowerArmR, 0.030, 0.285, 0.024, -0.018, skin);
 
   addLimb(segments.upperLegL, 0.087);
   addLimb(segments.lowerLegL, 0.061, skinLight);
@@ -127,7 +144,10 @@ export function createWhiteElfBody({ THREE, rig, segments, joints }) {
 
   // Ombros, cotovelos, quadris, joelhos, mãos e pés fecham as articulações.
   const shoulderL = addJoint(rig, 0.078, 0.080, 0.073);
+
   const shoulderR = addJoint(rig, 0.078, 0.080, 0.073);
+  const deltoidL = addJoint(rig, 0.078, 0.105, 0.076, skinLight);
+  const deltoidR = addJoint(rig, 0.078, 0.105, 0.076, skinLight);
   const elbowL = addJoint(rig, 0.050, 0.052, 0.050, skinLight);
   const elbowR = addJoint(rig, 0.050, 0.052, 0.050, skinLight);
   const hipL = addJoint(rig, 0.087, 0.105, 0.080);
@@ -159,7 +179,16 @@ export function createWhiteElfBody({ THREE, rig, segments, joints }) {
     torso.rotation.x = Math.atan2(dz, dy);
 
     shoulderL.position.copy(joints.shoulderL.position);
+
     shoulderR.position.copy(joints.shoulderR.position);
+    const shoulderAxis = new THREE.Vector3(0, 1, 0);
+    function placeDeltoid(mesh, shoulderJoint, elbowJoint) {
+      const direction = elbowJoint.position.clone().sub(shoulderJoint.position).normalize();
+      mesh.position.copy(shoulderJoint.position).add(direction.clone().multiplyScalar(0.035));
+      mesh.quaternion.setFromUnitVectors(shoulderAxis, direction);
+    }
+    placeDeltoid(deltoidL, joints.shoulderL, joints.elbowL);
+    placeDeltoid(deltoidR, joints.shoulderR, joints.elbowR);
     elbowL.position.copy(joints.elbowL.position);
     elbowR.position.copy(joints.elbowR.position);
     hipL.position.copy(joints.hipL.position);
