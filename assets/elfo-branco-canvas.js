@@ -192,7 +192,7 @@ export function createElfCanvasArt({ THREE, actor, rig, camera, joints }) {
     ],'#f4d1c7','#f4d1c7',.4);
     // Face afilada; quando visto por trás, o cabelo cobre a face.
     if(frontFacing || sideFacing){
-      const faceScale=sideFacing?.62:1;
+      const faceScale=sideFacing ? .62 : 1;
       ctx.beginPath();
       ctx.moveTo(headP.x,faceY-headH*.52);
       ctx.quadraticCurveTo(headP.x+headW*.54*faceScale,faceY-headH*.36,headP.x+headW*.39*faceScale,faceY+headH*.20);
@@ -283,16 +283,20 @@ export function createElfCanvasArt({ THREE, actor, rig, camera, joints }) {
       {z:(p.shoulderR.z+p.elbowR.z)*.5,fn:()=>capsule(p.shoulderR,p.elbowR,H*.040,H*.031)},
       {z:(p.elbowR.z+p.handR.z)*.5,fn:()=>capsule(p.elbowR,p.handR,H*.031,H*.024)}
     ];
-    limbItems.sort((a,b)=>b.z-a.z).forEach(item=>item.fn());
+    limbItems.sort((a,b)=>b.z-a.z);
+    const torsoDepth=(p.chest.z+p.pelvis.z)*.5;
+    limbItems.filter(item=>item.z>torsoDepth).forEach(item=>item.fn());
+
+    // O tronco e o short cobrem apenas os segmentos que ficam atrás deles.
+    drawTorso(p.shoulderL,p.shoulderR,p.hipL,p.hipR,H);
+    drawShorts(p.hipL,p.hipR,p.kneeL,p.kneeR,H);
+    limbItems.filter(item=>item.z<=torsoDepth).forEach(item=>item.fn());
 
     // Pés e mãos como volumes simples, acompanhando as articulações.
     capsule(p.footL,{x:p.footL.x+(p.footL.x-shoulderMid.x)*.22,y:p.footL.y+H*.012,z:p.footL.z},H*.026,H*.020,{base:'#ead6d2',shadow:'#b68e94',light:'#fff0e9'});
     capsule(p.footR,{x:p.footR.x+(p.footR.x-shoulderMid.x)*.22,y:p.footR.y+H*.012,z:p.footR.z},H*.026,H*.020,{base:'#ead6d2',shadow:'#b68e94',light:'#fff0e9'});
     ellipse(p.handL,H*.020,H*.025,'#e8d1cf');
     ellipse(p.handR,H*.020,H*.025,'#e8d1cf');
-
-    drawTorso(p.shoulderL,p.shoulderR,p.hipL,p.hipR,H);
-    drawShorts(p.hipL,p.hipR,p.kneeL,p.kneeR,H);
     drawHead(p.head,shoulderMid,H,shoulderWidth,frontFacing,sideFacing);
   }
 
