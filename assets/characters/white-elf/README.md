@@ -1,0 +1,21 @@
+# Elfo Branco — corpo 3D procedural
+
+**Etapa atual:** corpo humanoide 3D básico, construído por código com geometrias Three.js.
+
+## O que foi criado
+
+- Tronco tridimensional com tórax, cintura e quadril.
+- Volumes de braços, antebraços, coxas e pernas.
+- Volumes esféricos para ombros, cotovelos, quadris, joelhos, mãos e pés.
+- Pescoço e volume básico de cabeça.
+- Alternância visual entre o corpo 3D e o esqueleto de referência.
+
+## Como acompanha a animação
+
+As malhas dos membros são filhas dos grupos de segmento já posicionados pelo IK existente. O tronco e os volumes das articulações são atualizados a partir das posições das juntas a cada quadro. A lógica de movimento, câmera, joystick e terreno não foi alterada.
+
+## Limite técnico desta etapa
+
+Este é um corpo 3D modular, formado por malhas reais com volume; ainda não é uma única malha contínua nem um `THREE.SkinnedMesh` com pesos de influência. As junções e deformações serão refinadas nas próximas etapas, depois de validar proporções e acompanhamento do movimento.
+
+A cabeça ainda é uma forma básica. Rosto, orelhas, cabelo, mãos detalhadas, pés e shorts serão construídos em etapas posteriores.
