@@ -8,8 +8,6 @@
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#c9ebff;touch-action:none}
 #game{position:fixed;inset:0;width:100%;height:100%;display:block}
-#artCanvas{position:fixed;inset:0;width:100%;height:100%;display:none;pointer-events:none;z-index:3}
-#visualToggle{position:fixed;right:14px;top:14px;z-index:8;border:1px solid #ffffff99;border-radius:10px;padding:10px 13px;background:#18251dcc;color:#fff;font:600 13px system-ui;box-shadow:0 2px 10px #0004;touch-action:manipulation}
 #joystick{position:fixed;left:24px;bottom:28px;width:124px;height:124px;border:2px solid #ffffff88;border-radius:50%;background:#ffffff30;z-index:5;touch-action:none;display:grid;place-items:center}
 #knob{width:54px;height:54px;border-radius:50%;background:#ffffffb8;border:2px solid #ffffffdd;box-shadow:0 3px 12px #35566a33;transform:translate(0,0)}
 @media(min-width:800px){#joystick{width:138px;height:138px;left:34px;bottom:34px}#knob{width:60px;height:60px}}
@@ -17,22 +15,12 @@
 </head>
 <body>
 <canvas id="game"></canvas>
-<canvas id="artCanvas" aria-label="Visualização 2D do personagem"></canvas>
-<button id="visualToggle" type="button">Ver arte do personagem</button>
 <div id="joystick"><div id="knob"></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { EudoraAnimationSystem, createProceduralThreeAdapter } from './assets/eas/eudora-animation-system.js';
-import { drawElfCanvas } from './assets/eas/elf-canvas-art.js';
 
 const canvas=document.querySelector('#game');
-const artCanvas=document.querySelector('#artCanvas');
-const artCtx=artCanvas.getContext('2d');
-const visualToggle=document.querySelector('#visualToggle');
-let showCharacterArt=false;
-function resizeArtCanvas(){const dpr=Math.min(devicePixelRatio||1,2);artCanvas.width=Math.round(innerWidth*dpr);artCanvas.height=Math.round(innerHeight*dpr);artCtx.setTransform(dpr,0,0,dpr,0,0);}
-resizeArtCanvas();
-visualToggle.addEventListener('click',()=>{showCharacterArt=!showCharacterArt;rig.visible=!showCharacterArt;artCanvas.style.display=showCharacterArt?'block':'none';visualToggle.textContent=showCharacterArt?'Ver esqueleto 3D':'Ver arte do personagem';});
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.setSize(innerWidth,innerHeight);
@@ -264,20 +252,8 @@ addEventListener('pointermove',e=>{if(!cameraPointers.has(e.pointerId))return;ca
 function endCamera(e){cameraPointers.delete(e.pointerId);if(cameraPointers.size===1){const p=[...cameraPointers.values()][0];lastCamX=p.x;lastCamY=p.y;}}
 addEventListener('pointerup',endCamera);addEventListener('pointercancel',endCamera);
 addEventListener('wheel',e=>{cameraDistance=THREE.MathUtils.clamp(cameraDistance+e.deltaY*.014,3,36);},{passive:true});
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));resizeArtCanvas();});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));});
 
-function drawCharacterArt(){
- const w=innerWidth,h=innerHeight;artCtx.clearRect(0,0,w,h);
- camera.updateMatrixWorld(true);actor.updateMatrixWorld(true);
- const project=obj=>{const q=obj.getWorldPosition(new THREE.Vector3()).project(camera);return {x:(q.x*.5+.5)*w,y:(-q.y*.5+.5)*h,z:q.z};};
- const points={pelvis:project(pelvis),chest:project(chest),head:project(head),shoulderL:project(shoulderL),shoulderR:project(shoulderR),hipL:project(hipL),hipR:project(hipR),kneeL:project(kneeL),kneeR:project(kneeR),elbowL:project(elbowL),elbowR:project(elbowR),handL:project(handL),handR:project(handR),footL:project(footL),footR:project(footR)};
- const worldOrigin=actor.getWorldPosition(new THREE.Vector3());
- const screenBase=worldOrigin.clone().project(camera);
- const screenTop=worldOrigin.clone().add(new THREE.Vector3(0,1,0)).project(camera);
- const scale=Math.hypot((screenTop.x-screenBase.x)*w*.5,(screenTop.y-screenBase.y)*h*.5);
- const front=Math.cos(actor.rotation.y-cameraYaw)<0;
- drawElfCanvas(artCtx,points,{front,scale});
-}
 function animate(){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);
@@ -313,7 +289,6 @@ function animate(){
  camera.position.set(target.x+Math.sin(cameraYaw)*horizontal,target.y+Math.sin(cameraPitch)*cameraDistance,target.z+Math.cos(cameraYaw)*horizontal);
  camera.lookAt(target);
  renderer.render(scene,camera);
- if(showCharacterArt)drawCharacterArt();
 }
 animate();
 </script>
