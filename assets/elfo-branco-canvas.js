@@ -63,6 +63,47 @@ export function createElfCanvasArt({ THREE, actor, rig, camera, joints }) {
     ctx.beginPath();ctx.moveTo(a.x+nx*rA*.48,a.y+ny*rA*.48);ctx.lineTo(b.x+nx*rB*.48,b.y+ny*rB*.48);
     ctx.strokeStyle=colors.light||'#fff4ed';ctx.lineWidth=Math.max(1.5,rA*.28);ctx.lineCap='round';ctx.stroke();
   }
+
+  // Membro anatômico: silhueta muscular com volumes largos, afunilamento
+  // nas articulações e planos de sombra/luz em blocos, sempre preso aos ossos.
+  function muscleLimb(a,b,wa,wb,kind='skin') {
+    if(!a||!b)return;
+    const dx=b.x-a.x,dy=b.y-a.y,len=Math.max(1,Math.hypot(dx,dy));
+    const nx=-dy/len,ny=dx/len,tx=dx/len,ty=dy/len;
+    const bulge=kind==='thigh'?1.18:kind==='upperArm'?1.12:1.04;
+    const r0=Math.max(2,wa),r1=Math.max(2,wb);
+    const p0={x:a.x+nx*r0*.72,y:a.y+ny*r0*.72};
+    const p1={x:b.x+nx*r1*.72,y:b.y+ny*r1*.72};
+    const p2={x:b.x-nx*r1*.72,y:b.y-ny*r1*.72};
+    const p3={x:a.x-nx*r0*.72,y:a.y-ny*r0*.72};
+    ctx.beginPath();
+    ctx.moveTo(p0.x,p0.y);
+    ctx.quadraticCurveTo(a.x+tx*len*.22+nx*r0*bulge, a.y+ty*len*.22+ny*r0*bulge,
+      mix(a,b,.48).x+nx*Math.max(r0,r1)*bulge,mix(a,b,.48).y+ny*Math.max(r0,r1)*bulge);
+    ctx.quadraticCurveTo(b.x-tx*len*.12+nx*r1*.85,b.y-ty*len*.12+ny*r1*.85,p1.x,p1.y);
+    ctx.quadraticCurveTo(b.x+tx*len*.08,b.y+ty*len*.08,p2.x,p2.y);
+    ctx.quadraticCurveTo(a.x+tx*len*.22-nx*r0*.92,a.y+ty*len*.22-ny*r0*.92,p3.x,p3.y);
+    ctx.quadraticCurveTo(a.x-tx*len*.08,a.y-ty*len*.08,p0.x,p0.y);
+    ctx.closePath();
+    ctx.fillStyle='#ead6d4';ctx.fill();
+    ctx.strokeStyle='#49343a';ctx.lineWidth=Math.max(2.2,r0*.105);ctx.lineJoin='round';ctx.stroke();
+    // Sombra lateral facetada, sem gradiente.
+    outlinedShape([
+      {x:a.x-nx*r0*.55,y:a.y-ny*r0*.55},
+      {x:mix(a,b,.34).x-nx*Math.max(r0,r1)*.52,y:mix(a,b,.34).y-ny*Math.max(r0,r1)*.52},
+      {x:mix(a,b,.72).x-nx*r1*.35,y:mix(a,b,.72).y-ny*r1*.35},
+      {x:b.x-nx*r1*.38,y:b.y-ny*r1*.38},
+      {x:b.x-nx*r1*.02,y:b.y-ny*r1*.02},
+      {x:a.x-nx*r0*.08,y:a.y-ny*r0*.08}
+    ],'#bd969e','#bd969e',.35);
+    // Plano de luz mais estreito no lado oposto.
+    ctx.beginPath();
+    ctx.moveTo(a.x+nx*r0*.42,a.y+ny*r0*.42);
+    ctx.quadraticCurveTo(mix(a,b,.40).x+nx*Math.max(r0,r1)*.40,mix(a,b,.40).y+ny*Math.max(r0,r1)*.40,
+      b.x+nx*r1*.28,b.y+ny*r1*.28);
+    ctx.strokeStyle='#fff1e9';ctx.lineWidth=Math.max(2,r0*.24);ctx.lineCap='round';ctx.stroke();
+  }
+
   function ellipse(p, rx, ry, fill, stroke='#49343a', line=2) {
     ctx.beginPath();ctx.ellipse(p.x,p.y,Math.max(1,rx),Math.max(1,ry),0,0,Math.PI*2);
     ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=line;ctx.stroke();
@@ -274,14 +315,14 @@ export function createElfCanvasArt({ THREE, actor, rig, camera, joints }) {
 
     // Partes móveis ordenadas pela profundidade da câmera: primeiro as mais distantes.
     const limbItems=[
-      {z:(p.hipL.z+p.kneeL.z)*.5,fn:()=>capsule(p.hipL,p.kneeL,H*.047,H*.038)},
-      {z:(p.kneeL.z+p.footL.z)*.5,fn:()=>capsule(p.kneeL,p.footL,H*.038,H*.026)},
-      {z:(p.hipR.z+p.kneeR.z)*.5,fn:()=>capsule(p.hipR,p.kneeR,H*.047,H*.038)},
-      {z:(p.kneeR.z+p.footR.z)*.5,fn:()=>capsule(p.kneeR,p.footR,H*.038,H*.026)},
-      {z:(p.shoulderL.z+p.elbowL.z)*.5,fn:()=>capsule(p.shoulderL,p.elbowL,H*.040,H*.031)},
-      {z:(p.elbowL.z+p.handL.z)*.5,fn:()=>capsule(p.elbowL,p.handL,H*.031,H*.024)},
-      {z:(p.shoulderR.z+p.elbowR.z)*.5,fn:()=>capsule(p.shoulderR,p.elbowR,H*.040,H*.031)},
-      {z:(p.elbowR.z+p.handR.z)*.5,fn:()=>capsule(p.elbowR,p.handR,H*.031,H*.024)}
+      {z:(p.hipL.z+p.kneeL.z)*.5,fn:()=>muscleLimb(p.hipL,p.kneeL,H*.073,H*.052,'thigh')},
+      {z:(p.kneeL.z+p.footL.z)*.5,fn:()=>muscleLimb(p.kneeL,p.footL,H*.050,H*.032,'calf')},
+      {z:(p.hipR.z+p.kneeR.z)*.5,fn:()=>muscleLimb(p.hipR,p.kneeR,H*.073,H*.052,'thigh')},
+      {z:(p.kneeR.z+p.footR.z)*.5,fn:()=>muscleLimb(p.kneeR,p.footR,H*.050,H*.032,'calf')},
+      {z:(p.shoulderL.z+p.elbowL.z)*.5,fn:()=>muscleLimb(p.shoulderL,p.elbowL,H*.061,H*.044,'upperArm')},
+      {z:(p.elbowL.z+p.handL.z)*.5,fn:()=>muscleLimb(p.elbowL,p.handL,H*.043,H*.029,'forearm')},
+      {z:(p.shoulderR.z+p.elbowR.z)*.5,fn:()=>muscleLimb(p.shoulderR,p.elbowR,H*.061,H*.044,'upperArm')},
+      {z:(p.elbowR.z+p.handR.z)*.5,fn:()=>muscleLimb(p.elbowR,p.handR,H*.043,H*.029,'forearm')}
     ];
     limbItems.sort((a,b)=>b.z-a.z);
     const torsoDepth=(p.chest.z+p.pelvis.z)*.5;
@@ -289,6 +330,21 @@ export function createElfCanvasArt({ THREE, actor, rig, camera, joints }) {
 
     // O tronco e o short cobrem apenas os segmentos que ficam atrás deles.
     drawTorso(p.shoulderL,p.shoulderR,p.hipL,p.hipR,H);
+    // Deltoides arredondados fazem a transição ombro-braço sem expor o rig.
+    ellipse(p.shoulderL,H*.064,H*.073,'#ead6d4','#49343a',Math.max(2,H*.006));
+    ellipse(p.shoulderR,H*.064,H*.073,'#ead6d4','#49343a',Math.max(2,H*.006));
+    outlinedShape([
+      {x:p.shoulderL.x-H*.025,y:p.shoulderL.y-H*.025},
+      {x:p.shoulderL.x+H*.015,y:p.shoulderL.y-H*.035},
+      {x:p.shoulderL.x+H*.025,y:p.shoulderL.y+H*.035},
+      {x:p.shoulderL.x-H*.012,y:p.shoulderL.y+H*.045}
+    ],'#bd969e','#bd969e',.5);
+    outlinedShape([
+      {x:p.shoulderR.x-H*.015,y:p.shoulderR.y-H*.035},
+      {x:p.shoulderR.x+H*.025,y:p.shoulderR.y-H*.025},
+      {x:p.shoulderR.x+H*.012,y:p.shoulderR.y+H*.045},
+      {x:p.shoulderR.x-H*.025,y:p.shoulderR.y+H*.035}
+    ],'#bd969e','#bd969e',.5);
     drawShorts(p.hipL,p.hipR,p.kneeL,p.kneeR,H);
     limbItems.filter(item=>item.z<=torsoDepth).forEach(item=>item.fn());
 
