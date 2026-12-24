@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Teste isolado — Elfo Branco</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#c9ebff;font-family:system-ui,sans-serif}
+#view{display:block;width:100%;height:100%}
+#status{position:fixed;top:12px;left:12px;right:12px;z-index:2;padding:10px 12px;border-radius:10px;background:#ffffffdf;color:#243746;font-size:13px;line-height:1.4;white-space:pre-wrap;max-height:35vh;overflow:auto}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+</head>
+<body>
+<div id="status">Iniciando teste isolado do modelo GLB…</div>
+<canvas id="view"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+
+const status=document.querySelector('#status');
+const say=(message)=>{status.textContent=message;};
+try {
+ const canvas=document.querySelector('#view');
+ const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.outputColorSpace=THREE.SRGBColorSpace;
+ const scene=new THREE.Scene();
+ scene.background=new THREE.Color(0xc9ebff);
+ const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.01,100);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x879b78,2.1));
+ const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(-3,7,5);scene.add(key);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(10,10),new THREE.MeshStandardMaterial({color:0x8eae72,roughness:1}));
+ ground.rotation.x=-Math.PI/2;ground.position.y=-.015;scene.add(ground);
+ const grid=new THREE.GridHelper(10,10,0x506b48,0xb7c8a6);grid.position.y=.002;scene.add(grid);
+ const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,.9,0);
+ say('Verificando arquivo…');
+ const url='./assets/modelos/elfo-branco/elfo_unico_refeito_rigado';
+ const response=await fetch(url,{cache:'no-store'});
+ if(!response.ok) throw new Error('HTTP '+response.status+' ao buscar o arquivo do modelo.');
+ const buffer=await response.arrayBuffer();
+ const magic=String.fromCharCode(...new Uint8Array(buffer,0,4));
+ if(magic!=='glTF') throw new Error('O arquivo recebido não tem assinatura GLB. Assinatura encontrada: '+magic);
+ say('Arquivo GLB confirmado ('+(buffer.byteLength/1024/1024).toFixed(2)+' MB). Carregando malha, rig e materiais…');
+ const loader=new GLTFLoader();
+ const gltf=await new Promise((resolve,reject)=>loader.parse(buffer,'./assets/modelos/elfo-branco/',resolve,reject));
+ const model=gltf.scene;
+ model.updateMatrixWorld(true);
+ let bounds=new THREE.Box3().setFromObject(model);
+ const initialSize=bounds.getSize(new THREE.Vector3());
+ if(!Number.isFinite(initialSize.y)||initialSize.y<.001) throw new Error('O modelo foi carregado, mas sua altura calculada é inválida.');
+ model.scale.setScalar(1.8/initialSize.y);
+ model.updateMatrixWorld(true);
+ bounds.setFromObject(model);
+ const center=bounds.getCenter(new THREE.Vector3());
+ model.position.x-=center.x;
+ model.position.z-=center.z;
+ model.position.y-=bounds.min.y;
+ model.traverse(obj=>{if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;}});
+ scene.add(model);
+ const finalBounds=new THREE.Box3().setFromObject(model);
+ const size=finalBounds.getSize(new THREE.Vector3());
+ const sphere=finalBounds.getBoundingSphere(new THREE.Sphere());
+ controls.target.set(0,size.y*.52,0);
+ camera.position.set(sphere.radius*2.5,sphere.radius*1.25,sphere.radius*3.2);
+ camera.near=Math.max(.01,sphere.radius/100);
+ camera.far=Math.max(100,sphere.radius*30);
+ camera.updateProjectionMatrix();
+ controls.update();
+ const meshCount=(()=>{let n=0;model.traverse(o=>{if(o.isMesh)n++;});return n;})();
+ const boneCount=(()=>{let n=0;model.traverse(o=>{if(o.isBone)n++;});return n;})();
+ say('SUCESSO: modelo carregado isoladamente.\nDimensões após ajuste: '+size.x.toFixed(2)+' × '+size.y.toFixed(2)+' × '+size.z.toFixed(2)+' m\nMalhas: '+meshCount+' | Ossos: '+boneCount+' | Animações no arquivo: '+gltf.animations.length+'\nArraste para girar e use pinça/rodinha para aproximar.');
+ function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));}
+ addEventListener('resize',resize);
+ function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}
+ animate();
+} catch(error) {
+ console.error(error);
+ say('FALHA NO TESTE ISOLADO\n'+(error?.stack||error?.message||String(error))+'\n\nO jogo principal não foi alterado.');
+}
+</script>
+</body>
+</html>
