@@ -311,37 +311,62 @@ function registerElfRig(gltf,elfRoot){
   ['upperLegR','R_Thigh'],['lowerLegR','R_Calf']
  ];
  const sourceByName={spine,neck,head,upperArmL,lowerArmL,upperArmR,lowerArmR,upperLegL,lowerLegL,upperLegR,lowerLegR};
- // Captura a pose neutra uma única vez. Toda atualização parte dessa base,
- // nunca da rotação aplicada no quadro anterior.
- actor.updateMatrixWorld(true);elfRoot.updateMatrixWorld(true);
+ updateRig(0,0,0);
+ actor.updateMatrixWorld(true);
+ elfRoot.updateMatrixWorld(true);
  const links=specs.map(([source,name])=>{
-  const bone=bones.get(name),sourceBone=sourceByName[source];
-  if(!bone||!sourceBone)return null;
+  const sourceObject=sourceByName[source],bone=bones.get(name);
+  if(!sourceObject||!bone)return null;
+  sourceObject.updateWorldMatrix(true,false);
+  bone.updateWorldMatrix(true,false);
   return {
-   source:sourceBone,
-   bone,
-   bindSourceQuaternion:sourceBone.quaternion.clone(),
-   bindBoneQuaternion:bone.quaternion.clone()
+   name,source:sourceObject,bone,
+   sourceBindWorld:sourceObject.getWorldQuaternion(new THREE.Quaternion()),
+   targetBindWorld:bone.getWorldQuaternion(new THREE.Quaternion())
   };
  }).filter(Boolean);
- const neutral={runPhase:0,locomotionBlend:0};
- updateRig(0,neutral.runPhase,neutral.locomotionBlend);
- for(const link of links)link.bindSourceQuaternion.copy(link.source.quaternion);
+ let idleTime=0;
+ const idleAxis=new THREE.Vector3(1,0,0);
+ const idleDelta=new THREE.Quaternion();
+ const desiredWorld=new THREE.Quaternion();
+ const parentWorld=new THREE.Quaternion();
+ const inverseParent=new THREE.Quaternion();
+ const localResult=new THREE.Quaternion();
  document.querySelector('#selectElf').disabled=false;
  eas.registerCharacter('whiteElf',{
   root:elfRoot,
   update(context){
-   updateRig(0,context.runPhase,context.locomotionBlend);
+   const blend=THREE.MathUtils.clamp(context.locomotionBlend||0,0,1);
+   idleTime+=(context.deltaTime||0);
+   updateRig(0,context.runPhase||0,blend);
+   actor.updateMatrixWorld(true);
+   // Calcula a diferença em espaço global entre a pose neutra e a pose atual.
+   // Depois aplica essa diferença sobre a pose original do rig do Elfo.
    for(const link of links){
-    // Delta local da haste procedural em relação à pose neutra.
-    const delta=link.source.quaternion.clone().multiply(link.bindSourceQuaternion.clone().invert());
-    // Reaplica sempre a rotação-base do rig original, evitando acumulação.
-    link.bone.quaternion.copy(link.bindBoneQuaternion).multiply(delta);
+    link.source.updateWorldMatrix(true,false);
+    const sourceWorld=link.source.getWorldQuaternion(new THREE.Quaternion());
+    const deltaWorld=sourceWorld.multiply(link.sourceBindWorld.clone().invert());
+    desiredWorld.copy(deltaWorld).multiply(link.targetBindWorld);
+    // Respiração sutil em idle, desaparecendo gradualmente ao começar a correr.
+    if(link.name==='Spine01'&&blend<1){
+     idleDelta.setFromAxisAngle(idleAxis,Math.sin(idleTime*2.0)*.012*(1-blend));
+     desiredWorld.multiply(idleDelta);
+    }
+    if(link.bone.parent){
+     link.bone.parent.updateWorldMatrix(true,false);
+     link.bone.parent.getWorldQuaternion(parentWorld);
+     inverseParent.copy(parentWorld).invert();
+     localResult.copy(inverseParent).multiply(desiredWorld);
+     link.bone.quaternion.copy(localResult);
+    }else{
+     link.bone.quaternion.copy(desiredWorld);
+    }
+    link.bone.updateWorldMatrix(false,true);
    }
    elfRoot.updateMatrixWorld(true);
   }
- },{height:1.8,capabilities:['idle','run'],rig:'elf-41-bones'});
- console.info('Adaptador estável do rig do Elfo registrado:',links.map(x=>x.bone.name));
+ },{height:1.8,capabilities:['idle','run'],rig:'elf-41-bones-world-retarget'});
+ console.info('Adaptador world-space do Elfo registrado:',links.map(x=>x.name));
 }
 
 const joystick=document.querySelector('#joystick'),knob=document.querySelector('#knob');
