@@ -301,39 +301,47 @@ updateRig(0,0,0);
 rigDisplayClone=rig.clone(true);rigDisplayClone.name='Esqueleto_Visual_Parado_Durante_ControleDoElfo';actor.add(rigDisplayClone);rigDisplayClone.visible=false;
 
 function registerElfRig(gltf,elfRoot){
- const bones=new Map();elfRoot.traverse(o=>{if(o.isBone)bones.set(o.name,o);});
- const specs=[['spine','Spine01'],['neck','NeckTwist01'],['head','Head'],['upperArmL','L_Upperarm'],['lowerArmL','L_Forearm'],['upperArmR','R_Upperarm'],['lowerArmR','R_Forearm'],['upperLegL','L_Thigh'],['lowerLegL','L_Calf'],['upperLegR','R_Thigh'],['lowerLegR','R_Calf']];
- const links=specs.map(([source,name])=>{
-  const bone=bones.get(name);if(!bone)return null;
-  let child=null;bone.traverse(o=>{if(o!==bone&&o.isBone&&(!child||o.getWorldPosition(new THREE.Vector3()).distanceTo(bone.getWorldPosition(new THREE.Vector3()))<child.getWorldPosition(new THREE.Vector3()).distanceTo(bone.getWorldPosition(new THREE.Vector3()))))child=o;});
-  if(!child)return null;
-  const rootQ=elfRoot.getWorldQuaternion(new THREE.Quaternion()),rootInv=rootQ.clone().invert();
-  const rootPos=elfRoot.getWorldPosition(new THREE.Vector3());
-  const a=bone.getWorldPosition(new THREE.Vector3()).sub(rootPos).applyQuaternion(rootInv);
-  const c=child.getWorldPosition(new THREE.Vector3()).sub(rootPos).applyQuaternion(rootInv);
-  const bindRootQ=rootInv.clone().multiply(bone.getWorldQuaternion(new THREE.Quaternion()));
-  return {source,bone,bindDir:c.sub(a).normalize(),bindRootQ};
- }).filter(Boolean);
+ const bones=new Map();
+ elfRoot.traverse(o=>{if(o.isBone)bones.set(o.name,o);});
+ const specs=[
+  ['spine','Spine01'],['neck','NeckTwist01'],['head','Head'],
+  ['upperArmL','L_Upperarm'],['lowerArmL','L_Forearm'],
+  ['upperArmR','R_Upperarm'],['lowerArmR','R_Forearm'],
+  ['upperLegL','L_Thigh'],['lowerLegL','L_Calf'],
+  ['upperLegR','R_Thigh'],['lowerLegR','R_Calf']
+ ];
  const sourceByName={spine,neck,head,upperArmL,lowerArmL,upperArmR,lowerArmR,upperLegL,lowerLegL,upperLegR,lowerLegR};
+ // Captura a pose neutra uma única vez. Toda atualização parte dessa base,
+ // nunca da rotação aplicada no quadro anterior.
+ actor.updateMatrixWorld(true);elfRoot.updateMatrixWorld(true);
+ const links=specs.map(([source,name])=>{
+  const bone=bones.get(name),sourceBone=sourceByName[source];
+  if(!bone||!sourceBone)return null;
+  return {
+   source:sourceBone,
+   bone,
+   bindSourceQuaternion:sourceBone.quaternion.clone(),
+   bindBoneQuaternion:bone.quaternion.clone()
+  };
+ }).filter(Boolean);
+ const neutral={runPhase:0,locomotionBlend:0};
+ updateRig(0,neutral.runPhase,neutral.locomotionBlend);
+ for(const link of links)link.bindSourceQuaternion.copy(link.source.quaternion);
  document.querySelector('#selectElf').disabled=false;
  eas.registerCharacter('whiteElf',{
   root:elfRoot,
   update(context){
-   updateRig(0,context.runPhase,context.locomotionBlend);actor.updateMatrixWorld(true);elfRoot.updateMatrixWorld(true);
+   updateRig(0,context.runPhase,context.locomotionBlend);
    for(const link of links){
-    const source=sourceByName[link.source];if(!source)continue;
-    const actorQ=actor.getWorldQuaternion(new THREE.Quaternion()),actorInv=actorQ.clone().invert();
-    const sourceDir=new THREE.Vector3(0,1,0).applyQuaternion(source.getWorldQuaternion(new THREE.Quaternion())).applyQuaternion(actorInv).normalize();
-    const delta=new THREE.Quaternion().setFromUnitVectors(link.bindDir,sourceDir);
-    const rootQ=elfRoot.getWorldQuaternion(new THREE.Quaternion());
-    const desired=rootQ.multiply(delta.multiply(link.bindRootQ.clone()));
-    if(link.bone.parent)link.bone.quaternion.copy(link.bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(desired));
-    else link.bone.quaternion.copy(desired);
-    elfRoot.updateMatrixWorld(true);
+    // Delta local da haste procedural em relação à pose neutra.
+    const delta=link.source.quaternion.clone().multiply(link.bindSourceQuaternion.clone().invert());
+    // Reaplica sempre a rotação-base do rig original, evitando acumulação.
+    link.bone.quaternion.copy(link.bindBoneQuaternion).multiply(delta);
    }
+   elfRoot.updateMatrixWorld(true);
   }
  },{height:1.8,capabilities:['idle','run'],rig:'elf-41-bones'});
- console.info('Ossos do Elfo mapeados:',links.map(x=>x.bone.name));
+ console.info('Adaptador estável do rig do Elfo registrado:',links.map(x=>x.bone.name));
 }
 
 const joystick=document.querySelector('#joystick'),knob=document.querySelector('#knob');
