@@ -314,21 +314,30 @@ function registerElfRig(gltf,elfRoot){
  updateRig(0,0,0);
  actor.updateMatrixWorld(true);
  elfRoot.updateMatrixWorld(true);
+ const actorBindWorld=actor.getWorldQuaternion(new THREE.Quaternion());
+ const inverseActorBind=actorBindWorld.clone().invert();
+ const elfBindWorld=elfRoot.getWorldQuaternion(new THREE.Quaternion());
+ const inverseElfBind=elfBindWorld.clone().invert();
  const links=specs.map(([source,name])=>{
   const sourceObject=sourceByName[source],bone=bones.get(name);
   if(!sourceObject||!bone)return null;
   sourceObject.updateWorldMatrix(true,false);
   bone.updateWorldMatrix(true,false);
+  const sourceWorld=sourceObject.getWorldQuaternion(new THREE.Quaternion());
+  const targetWorld=bone.getWorldQuaternion(new THREE.Quaternion());
   return {
    name,source:sourceObject,bone,
-   sourceBindWorld:sourceObject.getWorldQuaternion(new THREE.Quaternion()),
-   targetBindWorld:bone.getWorldQuaternion(new THREE.Quaternion())
+   sourceBindLocal:inverseActorBind.clone().multiply(sourceWorld),
+   targetBindLocal:inverseElfBind.clone().multiply(targetWorld)
   };
  }).filter(Boolean);
  let idleTime=0;
  const idleAxis=new THREE.Vector3(1,0,0);
  const idleDelta=new THREE.Quaternion();
  const desiredWorld=new THREE.Quaternion();
+ const actorWorld=new THREE.Quaternion();
+ const inverseActorWorld=new THREE.Quaternion();
+ const elfWorld=new THREE.Quaternion();
  const parentWorld=new THREE.Quaternion();
  const inverseParent=new THREE.Quaternion();
  const localResult=new THREE.Quaternion();
@@ -340,13 +349,16 @@ function registerElfRig(gltf,elfRoot){
    idleTime+=(context.deltaTime||0);
    updateRig(0,context.runPhase||0,blend);
    actor.updateMatrixWorld(true);
-   // Calcula a diferença em espaço global entre a pose neutra e a pose atual.
-   // Depois aplica essa diferença sobre a pose original do rig do Elfo.
+   elfRoot.updateMatrixWorld(true);
+   actor.getWorldQuaternion(actorWorld);
+   inverseActorWorld.copy(actorWorld).invert();
+   elfRoot.getWorldQuaternion(elfWorld);
+   // Retargeting relativo à raiz evita aplicar duas vezes a rotação do personagem.
    for(const link of links){
     link.source.updateWorldMatrix(true,false);
-    const sourceWorld=link.source.getWorldQuaternion(new THREE.Quaternion());
-    const deltaWorld=sourceWorld.multiply(link.sourceBindWorld.clone().invert());
-    desiredWorld.copy(deltaWorld).multiply(link.targetBindWorld);
+    const sourceWorld=inverseActorWorld.clone().multiply(link.source.getWorldQuaternion(new THREE.Quaternion()));
+    const deltaWorld=sourceWorld.multiply(link.sourceBindLocal.clone().invert());
+    desiredWorld.copy(elfWorld).multiply(deltaWorld).multiply(link.targetBindLocal);
     // Respiração sutil em idle, desaparecendo gradualmente ao começar a correr.
     if(link.name==='Spine01'&&blend<1){
      idleDelta.setFromAxisAngle(idleAxis,Math.sin(idleTime*2.0)*.012*(1-blend));
