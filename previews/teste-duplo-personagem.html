@@ -12,7 +12,7 @@
 #knob{width:54px;height:54px;border-radius:50%;background:#ffffffb8;border:2px solid #ffffffdd;box-shadow:0 3px 12px #35566a33;transform:translate(0,0)}
 #characterSelect{position:fixed;top:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:8;padding:6px;border-radius:16px;background:#ffffff8c;backdrop-filter:blur(8px)}
 #characterSelect button{border:1px solid #54708066;border-radius:11px;padding:10px 14px;background:#f5fbff;color:#254253;font:600 13px system-ui;touch-action:manipulation}
-#characterSelect button.active{background:#245d78;color:white;border-color:#245d78}
+#characterSelect button.active{background:#245d78;color:white;border-color:#245d78}#characterSelect button:disabled{opacity:.45}
 #selectedLabel{position:fixed;top:68px;left:50%;transform:translateX(-50%);z-index:7;padding:5px 10px;border-radius:10px;background:#ffffff85;color:#24485b;font:600 11px system-ui;white-space:nowrap}
 @media(min-width:800px){#joystick{width:138px;height:138px;left:34px;bottom:34px}#knob{width:60px;height:60px}}
 </style>
@@ -22,7 +22,7 @@
 </head>
 <body>
 <canvas id="game"></canvas>
-<div id="characterSelect"><button id="selectStick" class="active" type="button">Esqueleto</button><button id="selectElf" type="button">Elfo Branco</button></div>
+<div id="characterSelect"><button id="selectStick" class="active" type="button">Esqueleto</button><button id="selectElf" type="button" disabled>Elfo Branco</button></div>
 <div id="selectedLabel">Controlando: Esqueleto</div>
 <div id="joystick"><div id="knob"></div></div>
 <script type="module">
@@ -184,7 +184,7 @@ function loadCamera(){const c=cameraMemory[selectedCharacter];cameraYaw=c.yaw;ca
 function selectCharacter(id){
  if(id===selectedCharacter)return;
  saveCamera();selectedCharacter=id;loadCamera();
- move.x=0;move.y=0;knob.style.transform='translate(0,0)';joyPointer=null;wasMoving=false;
+ move.x=0;move.y=0;knob.style.transform='translate(0,0)';joyPointer=null;wasMoving=false;cameraPointers.clear();
  document.querySelector('#selectStick').classList.toggle('active',id==='stick');
  document.querySelector('#selectElf').classList.toggle('active',id==='elf');
  document.querySelector('#selectedLabel').textContent='Controlando: '+(id==='stick'?'Esqueleto':'Elfo Branco');
@@ -315,6 +315,7 @@ function registerElfRig(gltf,elfRoot){
   return {source,bone,bindDir:c.sub(a).normalize(),bindRootQ};
  }).filter(Boolean);
  const sourceByName={spine,neck,head,upperArmL,lowerArmL,upperArmR,lowerArmR,upperLegL,lowerLegL,upperLegR,lowerLegR};
+ document.querySelector('#selectElf').disabled=false;
  eas.registerCharacter('whiteElf',{
   root:elfRoot,
   update(context){
