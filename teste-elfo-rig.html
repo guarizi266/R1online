@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Diagnóstico do rig — Elfo Branco</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#c9ebff;font-family:system-ui,sans-serif}
+#view{display:block;width:100%;height:100%}
+#status{position:fixed;z-index:2;top:10px;left:10px;right:10px;max-height:46vh;overflow:auto;padding:11px;border-radius:10px;background:#ffffffed;color:#203443;font-size:12px;line-height:1.45;white-space:pre-wrap}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="status">Carregando Elfo Branco e examinando o esqueleto interno…</div>
+<canvas id="view"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+const status=document.querySelector('#status');
+try{
+ const renderer=new THREE.WebGLRenderer({canvas:document.querySelector('#view'),antialias:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0xc9ebff);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x879b78,2));
+ const light=new THREE.DirectionalLight(0xffffff,2.2);light.position.set(-4,8,5);scene.add(light);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(10,10),new THREE.MeshStandardMaterial({color:0x8eae72}));ground.rotation.x=-Math.PI/2;scene.add(ground);
+ const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.01,100);
+ const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
+ const response=await fetch('./assets/modelos/elfo-branco/elfo_unico_refeito_rigado',{cache:'no-store'});
+ if(!response.ok)throw new Error('Falha HTTP '+response.status+' ao abrir o GLB.');
+ const buffer=await response.arrayBuffer();
+ const gltf=await new GLTFLoader().parseAsync(buffer,'./assets/modelos/elfo-branco/');
+ const model=gltf.scene;model.updateMatrixWorld(true);
+ const initial=new THREE.Box3().setFromObject(model),initialSize=initial.getSize(new THREE.Vector3());
+ if(initialSize.y<.001)throw new Error('Altura inválida no modelo.');
+ model.scale.setScalar(1.8/initialSize.y);model.updateMatrixWorld(true);
+ const box=new THREE.Box3().setFromObject(model),center=box.getCenter(new THREE.Vector3());
+ model.position.x-=center.x;model.position.z-=center.z;model.position.y-=box.min.y;
+ model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ scene.add(model);model.updateMatrixWorld(true);
+ const bones=[];const skins=[];const meshes=[];
+ model.traverse(o=>{
+  if(o.isBone)bones.push(o);
+  if(o.isSkinnedMesh){skins.push(o);meshes.push({mesh:o.name||'(sem nome)',skeletonBones:o.skeleton.bones.length});}
+ });
+ const names=bones.map((b,i)=>String(i+1).padStart(2,'0')+'. '+(b.name||'(osso sem nome)')+'  [pai: '+(b.parent?.name||'raiz')+']');
+ const size=new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+ const radius=new THREE.Box3().setFromObject(model).getBoundingSphere(new THREE.Sphere()).radius;
+ controls.target.set(0,.9,0);camera.position.set(radius*2.5,radius*1.25,radius*3.2);camera.near=.01;camera.far=100;camera.updateProjectionMatrix();controls.update();
+ status.textContent='DIAGNÓSTICO DO ELFO BRANCO\nModelo carregado: SIM\nMalhas com skin: '+skins.length+'\nOssos encontrados: '+bones.length+'\nAnimações embutidas: '+gltf.animations.length+'\nDimensões ajustadas: '+size.x.toFixed(2)+' × '+size.y.toFixed(2)+' × '+size.z.toFixed(2)+' m\n\nMALHAS SKINNED:\n'+(meshes.map(m=>m.mesh+' — '+m.skeletonBones+' ossos').join('\n')||'Nenhuma malha SkinnedMesh encontrada.')+'\n\nNOMES E HIERARQUIA DOS OSSOS:\n'+(names.join('\n')||'Nenhum osso encontrado.')+'\n\nEste diagnóstico não altera o jogo principal.';
+ function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
+ addEventListener('resize',resize);
+ function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
+}catch(e){console.error(e);status.textContent='ERRO NO DIAGNÓSTICO\n'+(e.stack||e.message||String(e));}
+</script>
+</body></html>
