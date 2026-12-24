@@ -10,6 +10,10 @@
 #game{position:fixed;inset:0;width:100%;height:100%;display:block}
 #joystick{position:fixed;left:24px;bottom:28px;width:124px;height:124px;border:2px solid #ffffff88;border-radius:50%;background:#ffffff30;z-index:5;touch-action:none;display:grid;place-items:center}
 #knob{width:54px;height:54px;border-radius:50%;background:#ffffffb8;border:2px solid #ffffffdd;box-shadow:0 3px 12px #35566a33;transform:translate(0,0)}
+#characterSelect{position:fixed;top:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:8;padding:6px;border-radius:16px;background:#ffffff8c;backdrop-filter:blur(8px)}
+#characterSelect button{border:1px solid #54708066;border-radius:11px;padding:10px 14px;background:#f5fbff;color:#254253;font:600 13px system-ui;touch-action:manipulation}
+#characterSelect button.active{background:#245d78;color:white;border-color:#245d78}
+#selectedLabel{position:fixed;top:68px;left:50%;transform:translateX(-50%);z-index:7;padding:5px 10px;border-radius:10px;background:#ffffff85;color:#24485b;font:600 11px system-ui;white-space:nowrap}
 @media(min-width:800px){#joystick{width:138px;height:138px;left:34px;bottom:34px}#knob{width:60px;height:60px}}
 </style>
 <script type="importmap">
@@ -18,6 +22,8 @@
 </head>
 <body>
 <canvas id="game"></canvas>
+<div id="characterSelect"><button id="selectStick" class="active" type="button">Esqueleto</button><button id="selectElf" type="button">Elfo Branco</button></div>
+<div id="selectedLabel">Controlando: Esqueleto</div>
 <div id="joystick"><div id="knob"></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -42,6 +48,9 @@ const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-5,10,6);sun
 sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-8;sun.shadow.camera.right=8;sun.shadow.camera.top=8;sun.shadow.camera.bottom=-8;scene.add(sun);
 
 const loader=new THREE.TextureLoader();
+let elfActor=null;
+const cameraMemory={stick:{yaw:0,pitch:.28,distance:5.4},elf:{yaw:0,pitch:.28,distance:5.4}};
+let selectedCharacter='stick';
 const grass=loader.load('../assets/grass.webp');
 grass.colorSpace=THREE.SRGBColorSpace;
 grass.wrapS=THREE.ClampToEdgeWrapping;grass.wrapT=THREE.ClampToEdgeWrapping;
@@ -154,11 +163,12 @@ async function addStaticWhiteElf(){
    if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}
   });
   // Grupo próprio: nenhuma pose, mixer ou atualização do EAS é aplicada ao elfo.
-  const elfDisplay=new THREE.Group();
-  elfDisplay.name='ElfoBranco_Estatico_Independente';
-  elfDisplay.add(elf);
-  scene.add(elfDisplay);
-  console.info('Elfo Branco carregado ao lado do esqueleto:',gltf.scene);
+  elfActor=new THREE.Group();
+  elfActor.name='ElfoBranco_RigProprio';
+  elfActor.add(elf);
+  scene.add(elfActor);
+  registerElfRig(gltf,elf);
+  console.info('Elfo Branco carregado com rig próprio:',gltf.scene);
  }catch(error){
   console.error('Não foi possível carregar o Elfo Branco:',error);
  }
@@ -167,7 +177,22 @@ addStaticWhiteElf();
 
 const clock=new THREE.Clock();
 const move={x:0,y:0};
+const motion={stick:{phase:0,blend:0,movementYaw:0,wasMoving:false},elf:{phase:0,blend:0,movementYaw:0,wasMoving:false}};
 let cameraYaw=0,cameraPitch=.28,cameraDistance=5.4;
+function saveCamera(){cameraMemory[selectedCharacter]={yaw:cameraYaw,pitch:cameraPitch,distance:cameraDistance};}
+function loadCamera(){const c=cameraMemory[selectedCharacter];cameraYaw=c.yaw;cameraPitch=c.pitch;cameraDistance=c.distance;}
+function selectCharacter(id){
+ if(id===selectedCharacter)return;
+ saveCamera();selectedCharacter=id;loadCamera();
+ move.x=0;move.y=0;knob.style.transform='translate(0,0)';joyPointer=null;wasMoving=false;
+ document.querySelector('#selectStick').classList.toggle('active',id==='stick');
+ document.querySelector('#selectElf').classList.toggle('active',id==='elf');
+ document.querySelector('#selectedLabel').textContent='Controlando: '+(id==='stick'?'Esqueleto':'Elfo Branco');
+ rig.visible=id==='stick';if(rigDisplayClone)rigDisplayClone.visible=id==='elf';
+}
+document.querySelector('#selectStick').addEventListener('click',()=>selectCharacter('stick'));
+document.querySelector('#selectElf').addEventListener('click',()=>selectCharacter('elf'));
+let rigDisplayClone=null;
 // A orientação da câmera é capturada ao iniciar cada deslocamento.
 // Durante o movimento, girar a câmera não muda a direção de locomoção.
 let movementCameraYaw=0,wasMoving=false;
@@ -272,6 +297,37 @@ const eas = new EudoraAnimationSystem();
 eas.registerCharacter('player', createProceduralThreeAdapter(rig, context => {
  updateRig(0, context.runPhase, context.locomotionBlend);
 }), { height: 1.8, capabilities: ['idle','run'] });
+updateRig(0,0,0);
+rigDisplayClone=rig.clone(true);rigDisplayClone.name='Esqueleto_Visual_Parado_Durante_ControleDoElfo';actor.add(rigDisplayClone);rigDisplayClone.visible=false;
+
+function registerElfRig(gltf,elfRoot){
+ const bones=new Map();elfRoot.traverse(o=>{if(o.isBone)bones.set(o.name,o);});
+ const specs=[['spine','Spine01'],['neck','NeckTwist01'],['head','Head'],['upperArmL','L_Upperarm'],['lowerArmL','L_Forearm'],['upperArmR','R_Upperarm'],['lowerArmR','R_Forearm'],['upperLegL','L_Thigh'],['lowerLegL','L_Calf'],['upperLegR','R_Thigh'],['lowerLegR','R_Calf']];
+ const links=specs.map(([source,name])=>{
+  const bone=bones.get(name);if(!bone)return null;
+  let child=null;bone.traverse(o=>{if(o!==bone&&o.isBone&&(!child||o.getWorldPosition(new THREE.Vector3()).distanceTo(bone.getWorldPosition(new THREE.Vector3()))<child.getWorldPosition(new THREE.Vector3()).distanceTo(bone.getWorldPosition(new THREE.Vector3()))))child=o;});
+  if(!child)return null;
+  const a=bone.getWorldPosition(new THREE.Vector3()),b=child.getWorldPosition(new THREE.Vector3());
+  return {source,bone,bindDir:b.sub(a).normalize(),bindWorldQ:bone.getWorldQuaternion(new THREE.Quaternion())};
+ }).filter(Boolean);
+ const sourceByName={spine,neck,head,upperArmL,lowerArmL,upperArmR,lowerArmR,upperLegL,lowerLegL,upperLegR,lowerLegR};
+ eas.registerCharacter('whiteElf',{
+  root:elfRoot,
+  update(context){
+   updateRig(0,context.runPhase,context.locomotionBlend);actor.updateMatrixWorld(true);elfRoot.updateMatrixWorld(true);
+   for(const link of links){
+    const source=sourceByName[link.source];if(!source)continue;
+    const targetDir=new THREE.Vector3(0,1,0).applyQuaternion(source.getWorldQuaternion(new THREE.Quaternion())).normalize();
+    const delta=new THREE.Quaternion().setFromUnitVectors(link.bindDir,targetDir);
+    const desired=delta.multiply(link.bindWorldQ.clone());
+    if(link.bone.parent)link.bone.quaternion.copy(link.bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(desired));
+    else link.bone.quaternion.copy(desired);
+    elfRoot.updateMatrixWorld(true);
+   }
+  }
+ },{height:1.8,capabilities:['idle','run'],rig:'elf-41-bones'});
+ console.info('Ossos do Elfo mapeados:',links.map(x=>x.bone.name));
+}
 
 const joystick=document.querySelector('#joystick'),knob=document.querySelector('#knob');
 let joyPointer=null;
@@ -291,39 +347,26 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 
 function animate(){
  requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.04);
- const rawMag=Math.hypot(move.x,move.y);
- const moving=rawMag>.12;
- const maxSpeed=4.2;
- if(moving){
-  // Captura a orientação da câmera somente quando o personagem começa a andar.
-  if(!wasMoving){movementCameraYaw=cameraYaw;wasMoving=true;}
-  // Movimento digitalizado por direção, relativo à orientação capturada no início.
-  // Assim, a câmera pode girar livremente sem alterar o rumo do esqueleto.
-  const inputX=move.x/rawMag,inputY=move.y/rawMag;
-  const dirX=inputX*Math.cos(movementCameraYaw)+inputY*Math.sin(movementCameraYaw);
-  const dirZ=-inputX*Math.sin(movementCameraYaw)+inputY*Math.cos(movementCameraYaw);
-  const dx=dirX*maxSpeed*dt,dz=dirZ*maxSpeed*dt;
-  const nextX=THREE.MathUtils.clamp(actor.position.x+dx,-4.65,4.65);
-  const nextZ=THREE.MathUtils.clamp(actor.position.z+dz,-4.65,4.65);
-  const actualDistance=Math.hypot(nextX-actor.position.x,nextZ-actor.position.z);
-  actor.position.x=nextX;actor.position.z=nextZ;
-  if(actualDistance>.00001){
-   actor.rotation.y=Math.atan2(-dirX,-dirZ);
-   // A animação avança pela distância real: mesma cadência em todos os sentidos.
-   runPhase+=actualDistance*(Math.PI*2/(maxSpeed*.78));
-  }
- }else{
-  // Ao parar, libera a captura para que a próxima caminhada use a câmera atual.
-  wasMoving=false;
- }
- locomotionBlend=THREE.MathUtils.damp(locomotionBlend,moving?1:0,12,dt);
- eas.updateCharacter('player',{runPhase,locomotionBlend,deltaTime:dt});
- const target=v(actor.position.x+.55,actor.position.y+1.0,actor.position.z);
- const horizontal=Math.cos(cameraPitch)*cameraDistance;
+ const dt=Math.min(clock.getDelta(),.04),state=motion[selectedCharacter],root=selectedCharacter==='stick'?actor:elfActor;
+ const rawMag=Math.hypot(move.x,move.y),moving=rawMag>.12,maxSpeed=4.2;
+ if(root&&moving){
+  if(!state.wasMoving){state.movementYaw=cameraYaw;state.wasMoving=true;}
+  const ix=move.x/rawMag,iy=move.y/rawMag;
+  const dirX=ix*Math.cos(state.movementYaw)+iy*Math.sin(state.movementYaw);
+  const dirZ=-ix*Math.sin(state.movementYaw)+iy*Math.cos(state.movementYaw);
+  const oldX=root.position.x,oldZ=root.position.z;
+  root.position.x=THREE.MathUtils.clamp(oldX+dirX*maxSpeed*dt,-4.65,4.65);
+  root.position.z=THREE.MathUtils.clamp(oldZ+dirZ*maxSpeed*dt,-4.65,4.65);
+  const dist=Math.hypot(root.position.x-oldX,root.position.z-oldZ);
+  if(dist>.00001){root.rotation.y=Math.atan2(-dirX,-dirZ);state.phase+=dist*(Math.PI*2/(maxSpeed*.78));}
+ }else if(!moving)state.wasMoving=false;
+ state.blend=THREE.MathUtils.damp(state.blend,moving?1:0,12,dt);
+ const inactive=motion[selectedCharacter==='stick'?'elf':'stick'];inactive.blend=THREE.MathUtils.damp(inactive.blend,0,12,dt);
+ eas.updateCharacter('player',{runPhase:motion.stick.phase,locomotionBlend:motion.stick.blend,deltaTime:dt});
+ if(elfActor)eas.updateCharacter('whiteElf',{runPhase:motion.elf.phase,locomotionBlend:motion.elf.blend,deltaTime:dt});
+ const target=v(root?root.position.x:0,(root?root.position.y:0)+1.0,root?root.position.z:0),horizontal=Math.cos(cameraPitch)*cameraDistance;
  camera.position.set(target.x+Math.sin(cameraYaw)*horizontal,target.y+Math.sin(cameraPitch)*cameraDistance,target.z+Math.cos(cameraYaw)*horizontal);
- camera.lookAt(target);
- renderer.render(scene,camera);
+ camera.lookAt(target);saveCamera();renderer.render(scene,camera);
 }
 animate();
 </script>
