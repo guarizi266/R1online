@@ -307,8 +307,12 @@ function registerElfRig(gltf,elfRoot){
   const bone=bones.get(name);if(!bone)return null;
   let child=null;bone.traverse(o=>{if(o!==bone&&o.isBone&&(!child||o.getWorldPosition(new THREE.Vector3()).distanceTo(bone.getWorldPosition(new THREE.Vector3()))<child.getWorldPosition(new THREE.Vector3()).distanceTo(bone.getWorldPosition(new THREE.Vector3()))))child=o;});
   if(!child)return null;
-  const a=bone.getWorldPosition(new THREE.Vector3()),b=child.getWorldPosition(new THREE.Vector3());
-  return {source,bone,bindDir:b.sub(a).normalize(),bindWorldQ:bone.getWorldQuaternion(new THREE.Quaternion())};
+  const rootQ=elfRoot.getWorldQuaternion(new THREE.Quaternion()),rootInv=rootQ.clone().invert();
+  const rootPos=elfRoot.getWorldPosition(new THREE.Vector3());
+  const a=bone.getWorldPosition(new THREE.Vector3()).sub(rootPos).applyQuaternion(rootInv);
+  const c=child.getWorldPosition(new THREE.Vector3()).sub(rootPos).applyQuaternion(rootInv);
+  const bindRootQ=rootInv.clone().multiply(bone.getWorldQuaternion(new THREE.Quaternion()));
+  return {source,bone,bindDir:c.sub(a).normalize(),bindRootQ};
  }).filter(Boolean);
  const sourceByName={spine,neck,head,upperArmL,lowerArmL,upperArmR,lowerArmR,upperLegL,lowerLegL,upperLegR,lowerLegR};
  eas.registerCharacter('whiteElf',{
@@ -317,9 +321,11 @@ function registerElfRig(gltf,elfRoot){
    updateRig(0,context.runPhase,context.locomotionBlend);actor.updateMatrixWorld(true);elfRoot.updateMatrixWorld(true);
    for(const link of links){
     const source=sourceByName[link.source];if(!source)continue;
-    const targetDir=new THREE.Vector3(0,1,0).applyQuaternion(source.getWorldQuaternion(new THREE.Quaternion())).normalize();
-    const delta=new THREE.Quaternion().setFromUnitVectors(link.bindDir,targetDir);
-    const desired=delta.multiply(link.bindWorldQ.clone());
+    const actorQ=actor.getWorldQuaternion(new THREE.Quaternion()),actorInv=actorQ.clone().invert();
+    const sourceDir=new THREE.Vector3(0,1,0).applyQuaternion(source.getWorldQuaternion(new THREE.Quaternion())).applyQuaternion(actorInv).normalize();
+    const delta=new THREE.Quaternion().setFromUnitVectors(link.bindDir,sourceDir);
+    const rootQ=elfRoot.getWorldQuaternion(new THREE.Quaternion());
+    const desired=rootQ.multiply(delta.multiply(link.bindRootQ.clone()));
     if(link.bone.parent)link.bone.quaternion.copy(link.bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(desired));
     else link.bone.quaternion.copy(desired);
     elfRoot.updateMatrixWorld(true);
@@ -362,8 +368,8 @@ function animate(){
  }else if(!moving)state.wasMoving=false;
  state.blend=THREE.MathUtils.damp(state.blend,moving?1:0,12,dt);
  const inactive=motion[selectedCharacter==='stick'?'elf':'stick'];inactive.blend=THREE.MathUtils.damp(inactive.blend,0,12,dt);
- eas.updateCharacter('player',{runPhase:motion.stick.phase,locomotionBlend:motion.stick.blend,deltaTime:dt});
- if(elfActor)eas.updateCharacter('whiteElf',{runPhase:motion.elf.phase,locomotionBlend:motion.elf.blend,deltaTime:dt});
+ if(selectedCharacter==='stick')eas.updateCharacter('player',{runPhase:motion.stick.phase,locomotionBlend:motion.stick.blend,deltaTime:dt});
+ else if(elfActor)eas.updateCharacter('whiteElf',{runPhase:motion.elf.phase,locomotionBlend:motion.elf.blend,deltaTime:dt});
  const target=v(root?root.position.x:0,(root?root.position.y:0)+1.0,root?root.position.z:0),horizontal=Math.cos(cameraPitch)*cameraDistance;
  camera.position.set(target.x+Math.sin(cameraYaw)*horizontal,target.y+Math.sin(cameraPitch)*cameraDistance,target.z+Math.cos(cameraYaw)*horizontal);
  camera.lookAt(target);saveCamera();renderer.render(scene,camera);
