@@ -19,7 +19,6 @@
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { EudoraAnimationSystem, createProceduralThreeAdapter } from './assets/eas/eudora-animation-system.js';
-import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 
 const canvas=document.querySelector('#game');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
@@ -48,35 +47,6 @@ ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 
 // Personagem-palito 3D: segmentos articulados e juntas esféricas.
 const actor=new THREE.Group();scene.add(actor);
-
-// Modelo 3D rigado do Elfo Branco: exibido ao lado do esqueleto de teste.
-const elfoStand=new THREE.Group();
-elfoStand.position.set(1.45,0,0);
-scene.add(elfoStand);
-const gltfLoader=new GLTFLoader();
-gltfLoader.load(
- './assets/modelos/elfo-branco/elfo_unico_refeito_rigado',
- gltf=>{
-  const elfoModel=gltf.scene;
-  elfoModel.updateMatrixWorld(true);
-  let bounds=new THREE.Box3().setFromObject(elfoModel);
-  const modelHeight=bounds.max.y-bounds.min.y;
-  if(modelHeight>0) elfoModel.scale.setScalar(1.7/modelHeight);
-  elfoModel.updateMatrixWorld(true);
-  bounds.setFromObject(elfoModel);
-  elfoModel.position.x-=(bounds.min.x+bounds.max.x)*.5;
-  elfoModel.position.y-=bounds.min.y;
-  elfoModel.position.z-=(bounds.min.z+bounds.max.z)*.5;
-  elfoModel.traverse(obj=>{
-   if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;}
-  });
-  elfoStand.add(elfoModel);
-  elfoModel.updateMatrixWorld(true);
-  console.info('Elfo Branco carregado:',gltf.animations.length,'animações incorporadas.');
- },
- undefined,
- error=>console.error('Não foi possível carregar o modelo 3D do Elfo Branco:',error)
-);
 const rig=new THREE.Group();actor.add(rig);rig.position.y=-.085;
 // Rig visual redesenhado para corresponder ao desenho de referência:
 // hastes finas marfim com contorno castanho, juntas quadradas discretas e cabeça vazada em losango.
